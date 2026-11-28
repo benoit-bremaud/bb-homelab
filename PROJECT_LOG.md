@@ -2459,9 +2459,11 @@ was done and why, by date.
   (44 %), `~/backups` on the SD card. GitHub repositories to migrate:
   1 148 MB (`benoit-bremaud`, 137) + 24 MB (`StudioB22`, 157), about
   1.5 GB with attachments and releases.
-- **Verdict**: data fits the HDD; 7 nightly Forgejo archives (about
-  10.5 GB) do not fit the SD card safely. MCDA: move backups to the HDD
-  450, restic on the HDD 380, `KEEP=2` on the SD card 360, dedicated
-  backup disk 355; owner chose the HDD move (archives, staging copy, PC retention), filed as #325 (blocks the
+- **Verdict**: data fits the HDD; the Forgejo backup peak (8 archives
+  plus the staging copy, about 13.5 GB, 27 GB with growth) does not fit
+  the SD card; the PC copy has no retention (about 45 GB a month).
+  MCDA: move backups to the HDD 450, restic on the HDD 380, `KEEP=2` on
+  the SD card 360, dedicated backup disk 355; owner chose the HDD move
+  (archives, staging copy, PC retention), filed as #325 (blocks the
   pilot #306).
 - **Refs**: #312, #325, #262
