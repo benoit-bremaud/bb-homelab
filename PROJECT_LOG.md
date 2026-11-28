@@ -2462,6 +2462,6 @@ was done and why, by date.
 - **Verdict**: data fits the HDD; 7 nightly Forgejo archives (about
   10.5 GB) do not fit the SD card safely. MCDA: move backups to the HDD
   450, restic on the HDD 380, `KEEP=2` on the SD card 360, dedicated
-  backup disk 355; owner chose the HDD move, filed as #325 (blocks the
+  backup disk 355; owner chose the HDD move (archives, staging copy, PC retention), filed as #325 (blocks the
   pilot #306).
 - **Refs**: #312, #325, #262
