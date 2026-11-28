@@ -171,10 +171,35 @@ concernés, car c'est lui qui expose les autres.
 Couper Caddy coupe aussi l'accès aux autres services : prévoir la
 restauration depuis une session SSH Tailscale, qui ne passe pas par Caddy.
 
+## Capacité
+
+Mesure du 2026-11-28 (#312), avant la migration des dépôts GitHub vers
+Forgejo (#262) :
+
+| Emplacement | Support | Libre | Occupation |
+|---|---|---|---|
+| `/mnt/appdata` (données Forgejo) | HDD USB 500 Go (458 Gio utiles) | 391 Gio | 11 % ; `forgejo/` 92 Mo |
+| `/` (dont `~/backups`) | carte SD 32 Go (29 Gio) | 16 Gio | 44 % ; `backups/forgejo/` 228 Mo |
+
+Après migration, Forgejo pèse environ 1,5 Go (1 148 Mo de dépôts
+`benoit-bremaud`, 24 Mo `StudioB22`, plus pièces jointes et releases),
+3 Go en doublant pour la croissance.
+
+- Données : le HDD suffit largement.
+- Sauvegardes : au pic, 8 archives (la rotation suit l'écriture) plus la
+  copie non compressée dans `mktemp -d`, soit environ 13,5 Go aujourd'hui
+  et 27 Go avec la marge (les packs git se compressent peu) : ne tient
+  pas sur la carte SD, qui en plus réécrirait 3 Go par nuit. Verdict :
+  déplacer `~/backups` et la copie temporaire sur le HDD avant la
+  migration (#325).
+- Copie sur le PC : sans rétention ([OFFPI-COPY.md](OFFPI-COPY.md)), elle
+  grossirait d'environ 45 Go par mois ; rétention à ajouter dans #325.
+
 ## Limites
 
 - La copie est bornée à 120 secondes (`appdata-backup.sh`). Si les dépôts
   Forgejo grossissent au-delà, la sauvegarde échoue, le conteneur reprend
   et le moniteur Push alerte : passer alors à `forgejo dump` ou à une
-  copie par `rsync`.
+  copie par `rsync`. À vérifier sur le premier lot de dépôts migrés
+  (#306).
 - Le conteneur ne répond pas pendant la pause.

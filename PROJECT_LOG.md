@@ -2449,3 +2449,21 @@ was done and why, by date.
 - **Follow-up**: the global "public by default" rule (ADR-0005) is
   amended in benoit-bremaud/agents-skills#582; this repository's own "public" statements in #323; GitHub Packages added to #313.
 - **Refs**: #281, #262
+
+## 2026-11-28
+
+### PR #326 — docs(storage): record the Forgejo disk capacity verdict
+
+- **What**: capacity section in `storage/APPDATA-BACKUP.md`. Measured on
+  the Pi: HDD `/mnt/appdata` 391 GB free (11 %), SD card `/` 16 GB free
+  (44 %), `~/backups` on the SD card. GitHub repositories to migrate:
+  1 148 MB (`benoit-bremaud`, 137) + 24 MB (`StudioB22`, 157), about
+  1.5 GB with attachments and releases.
+- **Verdict**: data fits the HDD; the Forgejo backup peak (8 archives
+  plus the staging copy, about 13.5 GB, 27 GB with growth) does not fit
+  the SD card; the PC copy has no retention (about 45 GB a month).
+  MCDA: move backups to the HDD 450, restic on the HDD 380, `KEEP=2` on
+  the SD card 360, dedicated backup disk 355; owner chose the HDD move
+  (archives, staging copy, PC retention), filed as #325 (blocks the
+  pilot #306).
+- **Refs**: #312, PR #326, #325, #262
