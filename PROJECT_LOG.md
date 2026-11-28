@@ -2452,7 +2452,7 @@ was done and why, by date.
 
 ## 2026-11-28
 
-### PR — docs(storage): record the Forgejo disk capacity verdict
+### PR #326 — docs(storage): record the Forgejo disk capacity verdict
 
 - **What**: capacity section in `storage/APPDATA-BACKUP.md`. Measured on
   the Pi: HDD `/mnt/appdata` 391 GB free (11 %), SD card `/` 16 GB free
@@ -2466,4 +2466,4 @@ was done and why, by date.
   the SD card 360, dedicated backup disk 355; owner chose the HDD move
   (archives, staging copy, PC retention), filed as #325 (blocks the
   pilot #306).
-- **Refs**: #312, #325, #262
+- **Refs**: #312, PR #326, #325, #262
