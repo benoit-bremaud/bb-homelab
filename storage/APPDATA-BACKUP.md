@@ -171,6 +171,28 @@ concernés, car c'est lui qui expose les autres.
 Couper Caddy coupe aussi l'accès aux autres services : prévoir la
 restauration depuis une session SSH Tailscale, qui ne passe pas par Caddy.
 
+## Capacité
+
+Mesure du 2026-11-28 (#312), avant la migration des dépôts GitHub vers
+Forgejo (#262) :
+
+| Emplacement | Support | Libre | Occupation |
+|---|---|---|---|
+| `/mnt/appdata` (données Forgejo) | HDD USB 500 Go | 391 Go | 11 % ; `forgejo/` 92 Mo |
+| `/` (dont `~/backups`) | carte SD 29 Go | 16 Go | 44 % ; `backups/forgejo/` 228 Mo |
+
+Après migration, Forgejo pèse environ 1,5 Go (1 148 Mo de dépôts
+`benoit-bremaud`, 24 Mo `StudioB22`, plus pièces jointes et releases),
+3 Go en doublant pour la croissance.
+
+- Données : le HDD suffit largement.
+- Sauvegardes : 7 archives d'environ 1,5 Go (les packs git se compressent
+  peu) feraient environ 10,5 Go sur la carte SD, à 80 % d'occupation, avec
+  1,5 Go réécrits chaque nuit. Verdict : déplacer `~/backups` sur le HDD
+  avant la migration (#325) ; la copie sur le PC reste la copie hors du Pi.
+- La copie est bornée à 120 secondes (voir Limites) : à vérifier sur le
+  premier lot de dépôts migrés (#306).
+
 ## Limites
 
 - La copie est bornée à 120 secondes (`appdata-backup.sh`). Si les dépôts
