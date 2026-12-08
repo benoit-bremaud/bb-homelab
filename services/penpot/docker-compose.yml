@@ -1,0 +1,274 @@
+# Penpot — self-hosted design tool (issue #255).
+# See services/penpot/README.md: tailnet-only behind Caddy, closed instance
+# (accounts created from the CLI), MCP server in multi-user mode, Mailpit
+# catches every mail on the Pi.
+#
+# Derived from the upstream docker-compose.yaml of Penpot 2.19.3, minus the
+# admin console (disabled by flag) and the published port.
+
+x-flags: &penpot-flags
+  # Closed instance: no self-registration, password login only, no OIDC.
+  # enable-smtp sends invitations to Mailpit. enable-mcp makes the frontend
+  # proxy /mcp/ to penpot-mcp. enable-access-tokens lets each account create
+  # its MCP key. enable-prepl-server is needed by manage.py create-profile.
+  # Never add disable-email-verification or disable-secure-session-cookies
+  # here: they are for a localhost instance only.
+  PENPOT_FLAGS: >-
+    disable-registration enable-login-with-password disable-login-with-oidc
+    enable-smtp enable-mcp enable-access-tokens enable-prepl-server
+    disable-admin-console
+
+x-uri: &penpot-public-uri
+  # Must match the Caddy site name, or links and cookies break.
+  PENPOT_PUBLIC_URI: https://penpot.bb-homelab.local
+
+x-body-size: &penpot-http-body-size
+  # 350 MiB, the upstream value (large .penpot imports).
+  PENPOT_HTTP_SERVER_MAX_BODY_SIZE: 367001600
+  PENPOT_HTTP_SERVER_MAX_MULTIPART_BODY_SIZE: 367001600
+
+x-secret-key: &penpot-secret-key
+  # Signs sessions and tokens. Fail fast if missing (README, Bootstrap).
+  PENPOT_SECRET_KEY: "${PENPOT_SECRET_KEY:?set it in .env (README, Bootstrap)}"
+
+x-hardening: &hardening
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+
+services:
+  penpot-frontend:
+    <<: *hardening
+    image: penpotapp/frontend:2.19.3@sha256:d22ce9f6f4859adbc726f45965da0d4b083817b0c13ca4a49aa3e927901cccb9
+    container_name: bb-homelab-penpot-frontend
+    # Runs as penpot (uid 1001). Not read_only: the entrypoint rewrites
+    # config.js and the nginx overrides at every start.
+    mem_limit: 256m
+    memswap_limit: 256m
+    # The entrypoint starts one nginx worker per CPU of this quota (else
+    # one per host CPU), and each worker reserves its memory at startup:
+    # without a quota, 20 workers on a dev PC blow the 256 MiB cap.
+    cpus: 2
+    # No published port: Caddy reaches it as `penpot-frontend:8080` on the
+    # proxy network (ADR 0009). nginx serves the assets straight from disk.
+    volumes:
+      - type: bind
+        source: /mnt/appdata/penpot/assets
+        target: /opt/data/assets
+        bind:
+          create_host_path: false
+    environment:
+      <<: [*penpot-flags, *penpot-http-body-size, *penpot-public-uri]
+    depends_on:
+      penpot-backend:
+        condition: service_healthy
+      penpot-exporter:
+        condition: service_healthy
+      penpot-mcp:
+        condition: service_healthy
+    healthcheck:
+      # No curl or wget in the image: bash's /dev/tcp opens the port.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - default
+      - proxy
+
+  penpot-backend:
+    <<: *hardening
+    image: penpotapp/backend:2.19.3@sha256:31ebb4dabd104c2ed3ae736dcf5a6043a0660ddaac7bcd8501c28036fb4b578c
+    container_name: bb-homelab-penpot-backend
+    # JVM: the largest consumer. Runs as penpot (uid 1001).
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    volumes:
+      - type: bind
+        source: /mnt/appdata/penpot/assets
+        target: /opt/data/assets
+        bind:
+          create_host_path: false
+    environment:
+      <<: [*penpot-flags, *penpot-public-uri, *penpot-http-body-size, *penpot-secret-key]
+      PENPOT_DATABASE_URI: postgresql://penpot-postgres/penpot
+      PENPOT_DATABASE_USERNAME: penpot
+      PENPOT_DATABASE_PASSWORD: "${PENPOT_DB_PASSWORD:?set it in .env (README, Bootstrap)}"
+      PENPOT_REDIS_URI: redis://penpot-valkey/0
+      PENPOT_OBJECTS_STORAGE_BACKEND: fs
+      PENPOT_OBJECTS_STORAGE_FS_DIRECTORY: /opt/data/assets
+      PENPOT_TELEMETRY_ENABLED: "false"
+      # Mailpit: plain SMTP inside the stack network, nothing leaves the Pi.
+      PENPOT_SMTP_DEFAULT_FROM: Penpot <no-reply@penpot.bb-homelab.local>
+      PENPOT_SMTP_DEFAULT_REPLY_TO: Penpot <no-reply@penpot.bb-homelab.local>
+      PENPOT_SMTP_HOST: penpot-mailpit
+      PENPOT_SMTP_PORT: 1025
+      PENPOT_SMTP_TLS: "false"
+      PENPOT_SMTP_SSL: "false"
+      TZ: ${TZ:-Europe/Paris}
+    depends_on:
+      penpot-postgres:
+        condition: service_healthy
+      penpot-valkey:
+        condition: service_healthy
+      penpot-mailpit:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:6060/readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      # JVM start plus database migrations on a Pi.
+      start_period: 180s
+    networks:
+      - default
+
+  penpot-exporter:
+    <<: *hardening
+    image: penpotapp/exporter:2.19.3@sha256:1705d70e79f3530b3cee65d0cdbee3c5f44f26d62f5ad43bac7945dce4c7b653
+    container_name: bb-homelab-penpot-exporter
+    # Headless Chromium for PNG/SVG/PDF exports. Runs as penpot (uid 1001).
+    mem_limit: 768m
+    memswap_limit: 768m
+    # Chromium needs a larger /dev/shm than Docker's 64 MiB default.
+    shm_size: 256m
+    environment:
+      <<: [*penpot-flags, *penpot-secret-key, *penpot-public-uri]
+      PENPOT_INTERNAL_URI: http://penpot-frontend:8080
+      PENPOT_REDIS_URI: redis://penpot-valkey/0
+    depends_on:
+      penpot-valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:6061/readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - default
+
+  penpot-mcp:
+    <<: *hardening
+    image: penpotapp/mcp:2.19.3@sha256:01ee7620262379c337a9f77e3149d860330d261ffc640d89af60dc8bd45aef94
+    container_name: bb-homelab-penpot-mcp
+    # The image runs `node index.js --multi-user` as user node: each call is
+    # routed by the ?userToken= of its URL. The frontend proxies /mcp/ here.
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    mem_limit: 256m
+    memswap_limit: 256m
+    healthcheck:
+      # Distroless image (no shell): node checks that the HTTP port answers.
+      # The root path returns 404, which still proves the server is up.
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4401/').then(()=>process.exit(0),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - default
+
+  penpot-postgres:
+    <<: *hardening
+    image: postgres:15.20@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+    container_name: bb-homelab-penpot-postgres
+    # Runs directly as the image's postgres uid (999): no root entrypoint,
+    # so cap_drop ALL holds. /mnt/appdata/penpot/postgres must belong to
+    # 999:999 (README, Bootstrap).
+    user: "999:999"
+    stop_signal: SIGINT
+    mem_limit: 512m
+    memswap_limit: 512m
+    shm_size: 128m
+    environment:
+      POSTGRES_INITDB_ARGS: --data-checksums
+      POSTGRES_DB: penpot
+      POSTGRES_USER: penpot
+      POSTGRES_PASSWORD: "${PENPOT_DB_PASSWORD:?set it in .env (README, Bootstrap)}"
+    volumes:
+      - type: bind
+        source: /mnt/appdata/penpot/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U penpot -d penpot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - default
+
+  penpot-valkey:
+    <<: *hardening
+    image: valkey/valkey:8.1.11@sha256:8f836008e0986c36adf50da714c7060cf689dbb335f61fe077939d90fa650809
+    container_name: bb-homelab-penpot-valkey
+    # Cache and pub/sub only, no persistence: nothing to back up.
+    user: "999:999"
+    read_only: true
+    command:
+      - valkey-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 96mb
+      - --maxmemory-policy
+      - volatile-lfu
+    mem_limit: 128m
+    memswap_limit: 128m
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - default
+
+  penpot-mailpit:
+    <<: *hardening
+    image: axllent/mailpit:v1.34@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    container_name: bb-homelab-penpot-mailpit
+    # Catches every mail Penpot sends (invitations, password resets); none
+    # leaves the Pi. Web UI under https://penpot.bb-homelab.local/mailpit/.
+    # Messages live in /tmp only: lost at restart, on purpose.
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    mem_limit: 64m
+    memswap_limit: 64m
+    environment:
+      MP_WEBROOT: mailpit
+      MP_MAX_MESSAGES: "200"
+      MP_DATABASE: /tmp/mailpit.db
+      TZ: ${TZ:-Europe/Paris}
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - default
+      - proxy
+
+networks:
+  default:
+    # Internal: no egress for the backend, the database or the MCP server.
+    # The frontend and Mailpit reach Caddy through the proxy network only.
+    driver: bridge
+    internal: true
+  proxy:
+    # This service's own proxy network, shared with Caddy only (ADR 0009).
+    # Created once on the host with
+    # `docker network create bb-homelab-proxy-penpot`.
+    name: bb-homelab-proxy-penpot
+    external: true
