@@ -5,9 +5,12 @@
 # The generic storage/scripts/appdata-backup.sh pauses one container, which
 # does not give a consistent PostgreSQL copy. Here the database is dumped
 # live with pg_dump (a consistent MVCC snapshot, no downtime), then the
-# assets directory is copied. Assets are content-addressed and never
-# rewritten in place, so a copy taken just after the dump holds every file
-# the dump references; files newer than the dump are harmless extras.
+# assets directory is copied. Assets are stored by id and never rewritten
+# in place, so a copy taken just after the dump holds every file the dump
+# references; files newer than the dump are harmless extras.
+#
+# The assets are staged in a temp dir on the SD card before compression,
+# like every archive in ~/backups (capacity: storage/APPDATA-BACKUP.md, #325).
 #
 # Archive layout:
 #   penpot.dump   pg_dump custom format (restore with pg_restore)
@@ -42,21 +45,21 @@ for c in "${DB_CONTAINER}" "${APP_CONTAINER}"; do
   docker ps --format '{{.Names}}' | grep -qx "${c}" || die "container '${c}' is not running"
 done
 
-mkdir -p "${BACKUP_DIR}"
+(umask 077; mkdir -p "${BACKUP_DIR}")
 STAGE="$(mktemp -d)"
 cleanup() { rm -rf "${STAGE}"; rm -f "${ARCHIVE}.part"; }
 trap cleanup EXIT
 
 log "dumping database"
-docker exec "${DB_CONTAINER}" pg_dump -U penpot -d penpot -Fc > "${STAGE}/penpot.dump"
+timeout 600 docker exec "${DB_CONTAINER}" pg_dump -U penpot -d penpot -Fc > "${STAGE}/penpot.dump"
 [ -s "${STAGE}/penpot.dump" ] || die "empty database dump"
 
 log "copying assets"
-# docker cp -a keeps the container's uid/gid (1001), so a restore keeps
-# the owner the backend expects.
-docker cp -a "${APP_CONTAINER}:/opt/data/assets" "${STAGE}/assets"
+# Run without root, docker cp writes the files as the calling user: the
+# restore procedure gives them back to uid 1001 (README, Restauration).
+timeout 600 docker cp "${APP_CONTAINER}:/opt/data/assets" "${STAGE}/assets"
 
-tar -czf "${ARCHIVE}.part" -C "${STAGE}" penpot.dump assets
+(umask 077; tar -czf "${ARCHIVE}.part" -C "${STAGE}" penpot.dump assets)
 mv "${ARCHIVE}.part" "${ARCHIVE}"
 chmod 600 "${ARCHIVE}"
 

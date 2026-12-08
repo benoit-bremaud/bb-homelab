@@ -51,11 +51,13 @@ services:
     # without a quota, 20 workers on a dev PC blow the 256 MiB cap.
     cpus: 2
     # No published port: Caddy reaches it as `penpot-frontend:8080` on the
-    # proxy network (ADR 0009). nginx serves the assets straight from disk.
+    # proxy network (ADR 0009). nginx serves the assets straight from disk,
+    # read-only: only the backend writes them.
     volumes:
       - type: bind
         source: /mnt/appdata/penpot/assets
         target: /opt/data/assets
+        read_only: true
         bind:
           create_host_path: false
     environment:
@@ -100,6 +102,9 @@ services:
       PENPOT_OBJECTS_STORAGE_BACKEND: fs
       PENPOT_OBJECTS_STORAGE_FS_DIRECTORY: /opt/data/assets
       PENPOT_TELEMETRY_ENABLED: "false"
+      # Without it the JVM heap is 25 % of the cap (384 MiB): too small for
+      # large .penpot imports.
+      JVM_OPTS: -XX:MaxRAMPercentage=60
       # Mailpit: plain SMTP inside the stack network, nothing leaves the Pi.
       PENPOT_SMTP_DEFAULT_FROM: Penpot <no-reply@penpot.bb-homelab.local>
       PENPOT_SMTP_DEFAULT_REPLY_TO: Penpot <no-reply@penpot.bb-homelab.local>
@@ -181,6 +186,8 @@ services:
     # 999:999 (README, Bootstrap).
     user: "999:999"
     stop_signal: SIGINT
+    # Room for a clean shutdown on the USB HDD.
+    stop_grace_period: 30s
     mem_limit: 512m
     memswap_limit: 512m
     shm_size: 128m
@@ -249,6 +256,7 @@ services:
       MP_WEBROOT: mailpit
       MP_MAX_MESSAGES: "200"
       MP_DATABASE: /tmp/mailpit.db
+      MP_DISABLE_VERSION_CHECK: "true"
       TZ: ${TZ:-Europe/Paris}
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
@@ -262,7 +270,8 @@ services:
 
 networks:
   default:
-    # Internal: no egress for the backend, the database or the MCP server.
+    # Internal: no egress for the backend, the exporter, the database,
+    # the cache or the MCP server.
     # The frontend and Mailpit reach Caddy through the proxy network only.
     driver: bridge
     internal: true

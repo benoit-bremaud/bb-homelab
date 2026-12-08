@@ -4,6 +4,9 @@ Penpot, l'outil de design auto-hébergé du homelab, sur le tailnet via
 `https://penpot.bb-homelab.local` (issue #255). Il sert aux études de
 design des projets personnels ; chaque projet a son compte et sa clé MCP.
 
+Schéma de déploiement :
+[`08-deployment.md`](../../docs/architecture/diagrams/penpot/08-deployment.md).
+
 ## Stack
 
 Version Penpot 2.19.3, chaque image épinglée par tag et digest dans le
@@ -13,7 +16,7 @@ compose. Tous les conteneurs : `cap_drop: [ALL]`, `no-new-privileges`,
 | Conteneur | Image | Utilisateur | Mémoire | Rôle |
 | --- | --- | --- | --- | --- |
 | `bb-homelab-penpot-frontend` | `penpotapp/frontend` | `penpot` (1001) | 256 Mo, 2 CPU | application web, proxy vers `/api`, `/ws`, `/mcp/` |
-| `bb-homelab-penpot-backend` | `penpotapp/backend` | `penpot` (1001) | 1,5 Go | API (JVM) |
+| `bb-homelab-penpot-backend` | `penpotapp/backend` | `penpot` (1001) | 1,5 Go | API (JVM, tas à 60 % du plafond) |
 | `bb-homelab-penpot-exporter` | `penpotapp/exporter` | `penpot` (1001) | 768 Mo | exports PNG, SVG, PDF (Chromium) |
 | `bb-homelab-penpot-mcp` | `penpotapp/mcp` | `node` | 256 Mo | serveur MCP multi-utilisateur |
 | `bb-homelab-penpot-postgres` | `postgres:15.20` | 999 | 512 Mo | base de données |
@@ -33,8 +36,8 @@ compose. Tous les conteneurs : `cap_drop: [ALL]`, `no-new-privileges`,
   | `/mnt/appdata/penpot/assets` | `/opt/data/assets` | images et fichiers importés |
 
 - Réseaux :
-  - `default`, **interne** : aucun accès Internet pour le backend, la base,
-    le cache ni le serveur MCP ;
+  - `default`, **interne** : aucun accès Internet pour le backend,
+    l'exporter, la base, le cache ni le serveur MCP ;
   - `bb-homelab-proxy-penpot`, partagé avec Caddy seul (ADR 0009) : le
     frontend (`penpot-frontend:8080`) et Mailpit (`penpot-mailpit:8025`).
     Aucun port publié.
@@ -59,9 +62,10 @@ compose. Tous les conteneurs : `cap_drop: [ALL]`, `no-new-privileges`,
 
 Les invitations dans une équipe et les réinitialisations de mot de passe
 partent par courriel. Mailpit les reçoit tous ; aucun ne quitte le Pi. Ils
-se lisent sur `https://penpot.bb-homelab.local/mailpit/` (tailnet
-seulement), et sont perdus au redémarrage de Mailpit (stockage en
-`/tmp`). Choix fait par MCDA dans l'issue #255 : Mailpit 410/500, pas de
+se lisent sur `https://penpot.bb-homelab.local/mailpit/`, depuis le PC
+d'administration seulement (`vev-xps-15-9530`, comme le `/admin` de
+Vaultwarden) ; les autres appareils du tailnet reçoivent une 404. Ils
+sont perdus au redémarrage de Mailpit (stockage en `/tmp`). Choix fait par MCDA dans l'issue #255 : Mailpit 410/500, pas de
 SMTP 400/500, relais SMTP externe 295/500.
 
 ## Bootstrap
@@ -172,6 +176,9 @@ docker logs bb-homelab-penpot-frontend 2>&1 | sed 's/userToken=[^ &"]*/userToken
 - archive `~/backups/penpot/penpot-<date>.tar.gz`, 7 gardées, puis copie
   sur le PC ([OFFPI-COPY.md](../../storage/OFFPI-COPY.md)).
 
+Les archives et la copie temporaire des assets sont sur la carte SD,
+comme toutes celles de `~/backups` (capacité : #325).
+
 Ligne cron et moniteur Push :
 [APPDATA-BACKUP.md](../../storage/APPDATA-BACKUP.md). Les secrets de
 `.env` ne sont pas dans l'archive : ils sont dans le gestionnaire de mots
@@ -186,24 +193,37 @@ sauvegarde disparaît, celui d'avant revient). Sur le Pi, depuis
 ```bash
 A=~/backups/penpot/penpot-<date>.tar.gz
 
-# 1. Arrêter ce qui écrit ; la base reste démarrée.
+# 0. Gardes : rien n'est effacé avant elles. Chacune doit répondre OK.
+mountpoint -q /mnt/appdata && echo "OK appdata" || echo "STOP : /mnt/appdata non monté"
+test -f "$A" && tar -tzf "$A" penpot.dump >/dev/null && echo "OK archive" || echo "STOP : archive"
+
+# 1. Extraire le dump (lisible par benoit seul) et le valider.
+(umask 077; tar -xzOf "$A" penpot.dump > /tmp/penpot.dump)
+docker exec -i bb-homelab-penpot-postgres pg_restore -l < /tmp/penpot.dump >/dev/null \
+  && echo "OK dump" || echo "STOP : dump illisible"
+```
+
+Ne continuer que si les trois lignes répondent `OK`.
+
+```bash
+# 2. Arrêter ce qui écrit ; la base reste démarrée.
 docker compose stop penpot-frontend penpot-exporter penpot-backend
 
-# 2. Assets : remplacés par ceux de l'archive, au propriétaire 1001.
-#    La même commande extrait le dump vers l'hôte.
-docker run --rm -v /mnt/appdata/penpot:/d -v "$A":/a.tgz:ro alpine:3.22 sh -c '
-  set -e; mkdir /r; tar -xzf /a.tgz -C /r
+# 3. Assets : remplacés par ceux de l'archive, au propriétaire 1001.
+#    --mount échoue si l'archive manque, au lieu de créer un dossier.
+docker run --rm -v /mnt/appdata/penpot:/d \
+  --mount type=bind,src="$A",dst=/a.tgz,readonly alpine:3.22 sh -c '
+  set -e; mkdir /r; tar -xzf /a.tgz -C /r assets
   find /d/assets -mindepth 1 -delete
-  cp -a /r/assets/. /d/assets/; chown -R 1001:1001 /d/assets
-  cat /r/penpot.dump' > /tmp/penpot.dump
+  cp -a /r/assets/. /d/assets/; chown -R 1001:1001 /d/assets'
 
-# 3. Base : recréée vide, puis restaurée.
+# 4. Base : recréée vide, puis restaurée.
 docker exec bb-homelab-penpot-postgres dropdb -U penpot --maintenance-db=postgres penpot
 docker exec bb-homelab-penpot-postgres createdb -U penpot --maintenance-db=postgres -O penpot penpot
 docker exec -i bb-homelab-penpot-postgres pg_restore -U penpot -d penpot --no-owner --exit-on-error < /tmp/penpot.dump
 rm /tmp/penpot.dump
 
-# 4. Redémarrer
+# 5. Redémarrer
 docker compose start penpot-backend penpot-exporter penpot-frontend
 docker compose ps        # attendu : healthy
 ```
@@ -243,8 +263,10 @@ Résultats dans `PROJECT_LOG.md` :
 - Le compte de chaque projet n'a que ses propres fichiers ; une clé MCP
   agit avec les droits de son compte. Toujours lui donner une expiration.
 - La base n'est joignable que par le réseau interne de la stack.
-- Mailpit montre les liens d'invitation : il est derrière le même filtre
-  tailnet que Penpot.
+- Mailpit n'a pas de connexion et montre les liens de réinitialisation de
+  mot de passe : qui le lit peut prendre n'importe quel compte. Caddy le
+  réserve au PC d'administration (`100.67.85.126`) ; mettre l'IP à jour
+  si cet appareil est réinscrit sur le tailnet.
 
 ## Refs
 
