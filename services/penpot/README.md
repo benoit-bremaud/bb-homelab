@@ -198,6 +198,7 @@ mountpoint -q /mnt/appdata && echo "OK appdata" || echo "STOP : /mnt/appdata non
 test -f "$A" && tar -tzf "$A" penpot.dump >/dev/null && echo "OK archive" || echo "STOP : archive"
 
 # 1. Extraire le dump (lisible par benoit seul) et le valider.
+rm -f /tmp/penpot.dump
 (umask 077; tar -xzOf "$A" penpot.dump > /tmp/penpot.dump)
 docker exec -i bb-homelab-penpot-postgres pg_restore -l < /tmp/penpot.dump >/dev/null \
   && echo "OK dump" || echo "STOP : dump illisible"
@@ -230,7 +231,7 @@ docker compose ps        # attendu : healthy
 
 Base perdue avec son dossier : supprimer `/mnt/appdata/penpot/postgres`,
 le recréer (Bootstrap, étape 1), `docker compose up -d penpot-postgres`,
-puis reprendre à l'étape 2.
+puis reprendre à l'étape 0.
 
 ## Mise à jour
 

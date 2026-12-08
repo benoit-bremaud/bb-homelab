@@ -233,12 +233,10 @@ penpot.bb-homelab.local {
 	}
 	respond @mailpit_not_pc 404
 	redir /mailpit /mailpit/
-	handle /mailpit/* {
-		reverse_proxy penpot-mailpit:8025
-	}
-	handle {
-		reverse_proxy penpot-frontend:8080
-	}
+	# Path-matched reverse_proxy, never `handle`: Caddy runs `handle`
+	# before `respond`, which would skip the tailnet_only and Mailpit 403/404.
+	reverse_proxy /mailpit/* penpot-mailpit:8025
+	reverse_proxy penpot-frontend:8080
 }
 
 # ---- Health check ----
