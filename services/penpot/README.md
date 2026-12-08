@@ -144,8 +144,9 @@ Inviter) puis ouvrir le lien reçu dans
 Mode multi-utilisateur : chaque appel est routé par la clé du compte,
 passée dans l'URL.
 
-1. Connecté avec le compte du projet : Paramètres → Jetons d'accès →
-   créer une clé, avec une date d'expiration.
+1. Connecté avec le compte du projet : Votre compte → Intégrations →
+   Serveur MCP → générer la clé MCP (expiration 180 jours). Pas un jeton
+   d'accès d'API : seule la clé MCP relie le client au plugin ouvert.
 2. URL du serveur MCP du projet :
    `https://penpot.bb-homelab.local/mcp/stream?userToken=<clé>`.
    Dans `.mcp.json`, la clé reste une variable d'environnement, jamais en
