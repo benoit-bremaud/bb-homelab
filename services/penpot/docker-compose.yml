@@ -135,8 +135,9 @@ services:
     image: penpotapp/exporter:2.19.3@sha256:1705d70e79f3530b3cee65d0cdbee3c5f44f26d62f5ad43bac7945dce4c7b653
     container_name: bb-homelab-penpot-exporter
     # Headless Chromium for PNG/SVG/PDF exports. Runs as penpot (uid 1001).
-    mem_limit: 768m
-    memswap_limit: 768m
+    # 768m stalled exports (735/768 MiB, browser pool timeouts).
+    mem_limit: 1536m
+    memswap_limit: 1536m
     # Chromium needs a larger /dev/shm than Docker's 64 MiB default.
     shm_size: 256m
     environment:

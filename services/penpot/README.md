@@ -17,7 +17,7 @@ compose. Tous les conteneurs : `cap_drop: [ALL]`, `no-new-privileges`,
 | --- | --- | --- | --- | --- |
 | `bb-homelab-penpot-frontend` | `penpotapp/frontend` | `penpot` (1001) | 256 Mo, 2 CPU | application web, proxy vers `/api`, `/ws`, `/mcp/` |
 | `bb-homelab-penpot-backend` | `penpotapp/backend` | `penpot` (1001) | 1,5 Go | API (JVM, tas à 60 % du plafond) |
-| `bb-homelab-penpot-exporter` | `penpotapp/exporter` | `penpot` (1001) | 768 Mo | exports PNG, SVG, PDF (Chromium) |
+| `bb-homelab-penpot-exporter` | `penpotapp/exporter` | `penpot` (1001) | 1,5 Go | exports PNG, SVG, PDF (Chromium) |
 | `bb-homelab-penpot-mcp` | `penpotapp/mcp` | `node` | 256 Mo | serveur MCP multi-utilisateur |
 | `bb-homelab-penpot-postgres` | `postgres:15.20` | 999 | 512 Mo | base de données |
 | `bb-homelab-penpot-valkey` | `valkey/valkey:8.1.11` | 999 | 128 Mo | cache, sans persistance |
@@ -259,6 +259,10 @@ Résultats dans `PROJECT_LOG.md` :
   le tailnet et refusé hors tailnet, connexion, invitation reçue dans
   Mailpit, export PNG, appel MCP de `cubbies`, export `.penpot` réimporté
   sur l'instance locale, sauvegarde nocturne et moniteur Push.
+
+Export PNG sur le Pi : le premier export après un (re)démarrage de
+l'exporter peut échouer (rendu à froid au-delà du délai fixe de 10 s de
+Penpot) ; relancer une fois.
 
 ## Notes de sécurité
 
