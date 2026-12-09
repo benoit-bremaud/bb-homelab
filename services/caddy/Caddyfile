@@ -208,6 +208,37 @@ git.bb-homelab.local {
 	reverse_proxy forgejo:3000
 }
 
+# ---- Penpot ----
+# penpot.bb-homelab.local → Penpot design tool (#255) on its own proxy
+# network. The frontend serves the app and proxies /api, /ws and /mcp/ to
+# the backend and the MCP server. /mailpit/ is the Mailpit web UI, where
+# invitation and password-reset mails land (they never leave the Pi).
+# Mailpit has no login and its reset links take over accounts: only the
+# admin PC (vev-xps-15-9530) may reach it, as for Vaultwarden's /admin.
+# No access log on this site: MCP URLs carry the account key in the query
+# string (?userToken=).
+penpot.bb-homelab.local {
+	tls internal
+	# HSTS: the instance carries credentials and MCP keys.
+	header Strict-Transport-Security "max-age=31536000"
+	import tailnet_only /readyz
+	# Large .penpot imports (matches PENPOT_HTTP_SERVER_MAX_BODY_SIZE,
+	# 367001600 bytes).
+	request_body {
+		max_size 350MiB
+	}
+	@mailpit_not_pc {
+		path /mailpit /mailpit/*
+		not remote_ip 100.67.85.126
+	}
+	respond @mailpit_not_pc 404
+	redir /mailpit /mailpit/
+	# Path-matched reverse_proxy, never `handle`: Caddy runs `handle`
+	# before `respond`, which would skip the tailnet_only and Mailpit 403/404.
+	reverse_proxy /mailpit/* penpot-mailpit:8025
+	reverse_proxy penpot-frontend:8080
+}
+
 # ---- Health check ----
 # Plain-HTTP liveness endpoint for the Docker healthcheck (see
 # docker-compose.yml). Scoped to the `localhost` host on HTTP only, so it
