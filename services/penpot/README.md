@@ -260,9 +260,10 @@ Résultats dans `PROJECT_LOG.md` :
   Mailpit, export PNG, appel MCP de `cubbies`, export `.penpot` réimporté
   sur l'instance locale, sauvegarde nocturne et moniteur Push.
 
-Export (PNG, SVG, PDF) sur le Pi : le premier export après une pause ou
-un redémarrage de l'exporter peut échouer, Chromium étant relancé (rendu à froid au-delà du délai fixe de 10 s de
-Penpot) ; relancer une fois.
+Export (PNG, SVG, PDF) sur le Pi : l'exporter garde un Chromium chaud
+(`PENPOT_BROWSER_POOL_MIN=1`, deux au plus), car un démarrage à froid
+dépasse le délai fixe de 10 s de Penpot. Juste après un redémarrage de
+l'exporter, le premier export peut encore échouer ; relancer une fois.
 
 ## Notes de sécurité
 
