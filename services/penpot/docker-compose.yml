@@ -144,8 +144,10 @@ services:
       <<: [*penpot-flags, *penpot-secret-key, *penpot-public-uri]
       PENPOT_INTERNAL_URI: http://penpot-frontend:8080
       PENPOT_REDIS_URI: redis://penpot-valkey/0
-      # Keep one Chromium warm: a cold start on the Pi outlasts Penpot's
-      # fixed 10 s render wait. Two at most, to stay inside mem_limit.
+      # Keep a browser in the pool: a cold start on the Pi outlasts the
+      # pool's fixed 10 s acquire timeout. Penpot still recycles the idle
+      # browser every ~15 s (hardcoded); measured cost ~0 % CPU, 589 MiB.
+      # Two at most, to bound memory; a third concurrent render waits.
       PENPOT_BROWSER_POOL_MIN: "1"
       PENPOT_BROWSER_POOL_MAX: "2"
     depends_on:

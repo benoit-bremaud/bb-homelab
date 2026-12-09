@@ -260,10 +260,12 @@ Résultats dans `PROJECT_LOG.md` :
   Mailpit, export PNG, appel MCP de `cubbies`, export `.penpot` réimporté
   sur l'instance locale, sauvegarde nocturne et moniteur Push.
 
-Export (PNG, SVG, PDF) sur le Pi : l'exporter garde un Chromium chaud
-(`PENPOT_BROWSER_POOL_MIN=1`, deux au plus), car un démarrage à froid
-dépasse le délai fixe de 10 s de Penpot. Juste après un redémarrage de
-l'exporter, le premier export peut encore échouer ; relancer une fois.
+Export (PNG, SVG, PDF) sur le Pi : un démarrage à froid de Chromium
+dépasse le délai fixe de 10 s du pool de navigateurs de l'exporter. Le pool
+garde donc un navigateur prêt (`PENPOT_BROWSER_POOL_MIN=1`, deux au plus) ;
+Penpot le recycle toutes les 15 s environ, pour un coût mesuré quasi nul.
+Un export qui tombe juste après un redémarrage de l'exporter, ou pendant
+un recyclage, peut encore échouer : relancer une fois.
 
 ## Notes de sécurité
 
