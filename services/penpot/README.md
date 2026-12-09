@@ -265,7 +265,9 @@ dépasse le délai fixe de 10 s du pool de navigateurs de l'exporter. Le pool
 garde donc un navigateur prêt (`PENPOT_BROWSER_POOL_MIN=1`, deux au plus) ;
 Penpot le recycle toutes les 15 s environ, pour un coût mesuré quasi nul.
 Un export qui tombe juste après un redémarrage de l'exporter, ou pendant
-un recyclage, peut encore échouer : relancer une fois.
+un recyclage, ou si plus de deux rendus tournent en même temps (export
+mêlant plusieurs échelles ou formats), peut encore échouer : relancer une
+fois.
 
 ## Notes de sécurité
 
