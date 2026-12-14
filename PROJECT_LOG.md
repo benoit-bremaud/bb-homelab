@@ -2482,8 +2482,8 @@ was done and why, by date.
 - **Pi tests**: site 200 from the tailnet, nothing answers on the LAN IP;
   `/mailpit/` reachable from the admin PC only; nightly backup and
   heartbeat OK; PNG export job ended OK; MCP `initialize` and
-  `execute_code` OK. Not yet tested: invitation through Mailpit (first
-  collaborator).
+  `execute_code` OK; team invitation received in Mailpit with its
+  accept link (test invitation then cancelled).
 - **Account model**: one account, one team per consumer project, one MCP
   key (180 days, expires 2027-06-12); per-project accounts dropped (owner
   decision). README updated.

@@ -266,9 +266,8 @@ Résultats dans `PROJECT_LOG.md` :
   compte en CLI, sauvegarde puis restauration ;
 - fait le 2026-12-14, sur le Pi : site joignable depuis le tailnet et
   refusé hors tailnet, connexion, export PNG, appel MCP, import de
-  fichiers `.penpot`, sauvegarde nocturne et moniteur Push ;
-- reste à faire : invitation reçue dans Mailpit, au premier
-  collaborateur.
+  fichiers `.penpot`, invitation reçue dans Mailpit, sauvegarde
+  nocturne et moniteur Push.
 
 Export (PNG, SVG, PDF) sur le Pi : un démarrage à froid de Chromium
 dépasse le délai fixe de 10 s du pool de navigateurs de l'exporter. Le pool
