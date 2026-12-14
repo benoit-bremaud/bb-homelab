@@ -46,7 +46,7 @@ compose. Tous les conteneurs : `cap_drop: [ALL]`, `no-new-privileges`,
 
   | Drapeau | Effet |
   | --- | --- |
-  | `disable-registration` | pas d'inscription libre ; entrée sur invitation |
+  | `disable-registration` | pas d'inscription libre ; entrée sur invitation (acceptation non testée) |
   | `enable-login-with-password`, `disable-login-with-oidc` | connexion par mot de passe seulement |
   | `enable-smtp` | courriels envoyés à Mailpit |
   | `enable-mcp` | le frontend sert `/mcp/` |

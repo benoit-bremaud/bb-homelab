@@ -2489,5 +2489,6 @@ was done and why, by date.
   decision). README updated.
 - **Migration from the local instance**: two consumer teams
   re-imported; two files too large for a browser upload left for a manual
-  import; empty local files not imported. Local instance stopped, data kept on disk.
+  import; empty local files not imported. Local instance retired (owner decision), data kept on disk; the #255
+  criterion "re-import on the local instance" is dropped.
 - **Refs**: #255, PR #330
