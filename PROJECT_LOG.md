@@ -2467,3 +2467,28 @@ was done and why, by date.
   (archives, staging copy, PC retention), filed as #325 (blocks the
   pilot #306).
 - **Refs**: #312, PR #326, #325, #262
+
+## 2026-12-14
+
+### PR #330 — feat(penpot): self-host Penpot on the homelab behind Caddy
+
+- **What**: Penpot 2.19.3 stack in `services/penpot/` (frontend, backend,
+  exporter, multi-user MCP server, PostgreSQL, Valkey, Mailpit) behind
+  Caddy at `https://penpot.bb-homelab.local`, tailnet only; nightly backup
+  at 03:40 with an Uptime Kuma Push monitor.
+- **Local tests (2026-12-08)**: 7 containers healthy, `/readyz`,
+  `/mailpit/` and `/mcp/stream` reachable on the proxy network, CLI
+  account, backup then restore.
+- **Pi tests**: site 200 from the tailnet, nothing answers on the LAN IP;
+  `/mailpit/` reachable from the admin PC only; nightly backup and
+  heartbeat OK; PNG export job ended OK; MCP `initialize` and
+  `execute_code` OK; team invitation received in Mailpit with its
+  accept link (test invitation then cancelled).
+- **Account model**: one account, one team per consumer project, one MCP
+  key (180 days, expires 2027-06-12); per-project accounts dropped (owner
+  decision). README updated.
+- **Migration from the local instance**: two consumer teams
+  re-imported; two files too large for a browser upload left for a manual
+  import; empty local files not imported. Local instance retired (owner decision), data kept on disk; the #255
+  criterion "re-import on the local instance" is dropped.
+- **Refs**: #255, PR #330

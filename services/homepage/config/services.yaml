@@ -18,6 +18,10 @@
         href: https://git.bb-homelab.local
         description: Forge git
         icon: forgejo.png
+    - Penpot:
+        href: https://penpot.bb-homelab.local
+        description: Outil de design
+        icon: penpot.png
 - Monitoring:
     - Uptime Kuma:
         href: https://status.bb-homelab.local

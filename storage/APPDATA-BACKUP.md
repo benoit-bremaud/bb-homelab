@@ -49,7 +49,7 @@ le PC récupère ensuite les archives (voir [OFFPI-COPY.md](OFFPI-COPY.md)).
 
 1. Dans Uptime Kuma, créer les moniteurs **Push** : `backup-caddy`,
    `backup-uptime-kuma`, `backup-popcorntv`, `backup-jellyfin`,
-   `backup-forgejo`, intervalle `93600` s, 0 retry,
+   `backup-forgejo`, `backup-penpot`, intervalle `93600` s, 0 retry,
    notification `BB Infra Alerts` (même réglage que `backup-n8n`).
 2. Enregistrer chaque URL hors de git :
 
@@ -59,7 +59,7 @@ le PC récupère ensuite les archives (voir [OFFPI-COPY.md](OFFPI-COPY.md)).
    ```
 
    Idem pour `kuma-push-uptime-kuma`, `kuma-push-popcorntv`,
-   `kuma-push-jellyfin` et `kuma-push-forgejo`.
+   `kuma-push-jellyfin`, `kuma-push-forgejo` et `kuma-push-penpot`.
 3. Ajouter à `crontab -e`, décalé après n8n (03:00) et Vaultwarden (03:05) :
 
    ```cron
@@ -68,9 +68,12 @@ le PC récupère ensuite les archives (voir [OFFPI-COPY.md](OFFPI-COPY.md)).
    20 3 * * * mkdir -p /home/benoit/backups/jellyfin && KUMA_PUSH_URL="$(cat /home/benoit/.config/bb-homelab/kuma-push-jellyfin)" /home/benoit/bb-homelab/storage/scripts/appdata-backup.sh jellyfin bb-homelab-jellyfin /config >> /home/benoit/backups/jellyfin/backup.log 2>&1
    25 3 * * * mkdir -p /home/benoit/backups/popcorntv && KUMA_PUSH_URL="$(cat /home/benoit/.config/bb-homelab/kuma-push-popcorntv)" /home/benoit/bb-homelab/storage/scripts/appdata-backup.sh popcorntv bb-homelab-popcorntv /app/data >> /home/benoit/backups/popcorntv/backup.log 2>&1
    35 3 * * * mkdir -p /home/benoit/backups/forgejo && KUMA_PUSH_URL="$(cat /home/benoit/.config/bb-homelab/kuma-push-forgejo)" /home/benoit/bb-homelab/storage/scripts/appdata-backup.sh forgejo bb-homelab-forgejo /var/lib/gitea >> /home/benoit/backups/forgejo/backup.log 2>&1
+   40 3 * * * mkdir -p /home/benoit/backups/penpot && KUMA_PUSH_URL="$(cat /home/benoit/.config/bb-homelab/kuma-push-penpot)" /home/benoit/bb-homelab/services/penpot/scripts/backup.sh >> /home/benoit/backups/penpot/backup.log 2>&1
    ```
 
    Forgejo passe après Immich (03:30, [BACKUP.md](../services/immich/BACKUP.md)).
+   Penpot a son propre script (`pg_dump` plus assets, sans pause) :
+   [README Penpot](../services/penpot/README.md#sauvegarde).
 
    La sauvegarde de Kuma met Kuma en pause : un ping reçu pendant ces
    secondes est retenté par `curl --retry 2`, d'où le décalage de 5 min.
