@@ -1,6 +1,6 @@
 # Penpot — self-hosted design tool (issue #255).
 # See services/penpot/README.md: tailnet-only behind Caddy, closed instance
-# (accounts created from the CLI), MCP server in multi-user mode, Mailpit
+# (first account from the CLI, others by team invitation), MCP server in multi-user mode, Mailpit
 # catches every mail on the Pi.
 #
 # Derived from the upstream docker-compose.yaml of Penpot 2.19.3, minus the

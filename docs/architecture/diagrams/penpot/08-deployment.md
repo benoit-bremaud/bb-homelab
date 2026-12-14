@@ -9,9 +9,9 @@
 
 ## Contexte
 
-Penpot sert aux études de design des projets personnels. Chaque projet
-a son compte et sa clé MCP ; les agents l'atteignent par le même site que
-le navigateur.
+Penpot sert aux études de design des projets personnels et
+professionnels : un seul compte, une équipe par projet, une clé MCP ;
+les agents l'atteignent par le même site que le navigateur.
 
 Ce diagramme montre où tournent les conteneurs, par quels chemins un
 client les atteint et où vivent les données. Il ne redessine pas les

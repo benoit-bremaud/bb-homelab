@@ -2,7 +2,8 @@
 
 Penpot, l'outil de design auto-hébergé du homelab, sur le tailnet via
 `https://penpot.bb-homelab.local` (issue #255). Il sert aux études de
-design des projets personnels ; chaque projet a son compte et sa clé MCP.
+design des projets personnels et professionnels : un seul compte, une
+équipe par projet, une clé MCP.
 
 Schéma de déploiement :
 [`08-deployment.md`](../../docs/architecture/diagrams/penpot/08-deployment.md).
@@ -45,11 +46,11 @@ compose. Tous les conteneurs : `cap_drop: [ALL]`, `no-new-privileges`,
 
   | Drapeau | Effet |
   | --- | --- |
-  | `disable-registration` | pas d'inscription libre ; comptes créés en CLI |
+  | `disable-registration` | pas d'inscription libre ; entrée sur invitation |
   | `enable-login-with-password`, `disable-login-with-oidc` | connexion par mot de passe seulement |
   | `enable-smtp` | courriels envoyés à Mailpit |
   | `enable-mcp` | le frontend sert `/mcp/` |
-  | `enable-access-tokens` | chaque compte crée ses clés MCP |
+  | `enable-access-tokens` | le compte crée sa clé MCP |
   | `enable-prepl-server` | nécessaire à `manage.py` |
   | `disable-admin-console` | pas de console d'administration |
 
@@ -125,34 +126,42 @@ La CA interne de Caddy doit être de confiance, comme pour les autres sites
 
 ## Comptes
 
-Un compte par projet consommateur, créé par le propriétaire dans son
-terminal. Sans `-p`, la commande demande le mot de passe sans
-l'afficher ; l'enregistrer dans le gestionnaire de mots de passe.
+Un seul compte, celui du propriétaire. Chaque projet consommateur a son
+équipe dans ce compte, avec un ou plusieurs projets Penpot. Nouveau
+projet : créer l'équipe, puis importer ses fichiers `.penpot` depuis le
+tableau de bord.
+
+Le premier compte se crée en CLI (sans `-p`, la commande demande le mot
+de passe sans l'afficher ; l'enregistrer dans le gestionnaire de mots de
+passe) :
 
 ```bash
 docker exec -it bb-homelab-penpot-backend python3 manage.py create-profile \
-  --skip-tutorial --skip-walkthrough -n <projet> -e <projet>@penpot.local
+  --skip-tutorial --skip-walkthrough -n <nom> -e <courriel>
 ```
 
-Premier projet : `cubbies` (compte `cubbies@penpot.local`, projet Penpot
-« cubbies »). Pour partager une équipe, l'inviter depuis Penpot (Équipe →
-Inviter) puis ouvrir le lien reçu dans
-[Mailpit](https://penpot.bb-homelab.local/mailpit/).
+Collaborateur : l'inviter dans l'équipe (Équipe → Membres → Inviter),
+copier le lien reçu dans
+[Mailpit](https://penpot.bb-homelab.local/mailpit/) et le lui envoyer. Il
+doit être sur le tailnet, ce qui lui ouvre aussi tous les autres sites
+réservés au tailnet (n8n, Kuma, Forgejo…) : à décider avant la première
+invitation.
 
 ## Serveur MCP
 
 Mode multi-utilisateur : chaque appel est routé par la clé du compte,
 passée dans l'URL.
 
-1. Connecté avec le compte du projet : Votre compte → Intégrations →
-   Serveur MCP → générer la clé MCP (expiration 180 jours). Pas un jeton
+1. Votre compte → Intégrations → Serveur MCP → générer la clé MCP (expiration 180 jours). Pas un jeton
    d'accès d'API : seule la clé MCP relie le client au plugin ouvert.
-2. URL du serveur MCP du projet :
-   `https://penpot.bb-homelab.local/mcp/stream?userToken=<clé>`.
-   Dans `.mcp.json`, la clé reste une variable d'environnement, jamais en
-   clair.
-3. Ouvrir le fichier Penpot et lancer le plugin MCP dans l'onglet du
-   compte (un onglet connecté par clé).
+   La clé est rangée hors dépôt, en mode 600, et exportée dans la
+   variable `PENPOT_MCP_KEY_HOMELAB`.
+2. URL dans le `.mcp.json` de chaque projet :
+   `https://penpot.bb-homelab.local/mcp/stream?userToken=${PENPOT_MCP_KEY_HOMELAB}`.
+   La clé n'y est jamais en clair.
+3. Ouvrir le fichier Penpot et lancer le plugin MCP. Une seule clé, donc un
+   seul onglet connecté à la fois : le fichier ouvert est celui que voit
+   l'agent.
 
 La clé voyage dans l'URL : le site Caddy n'a pas de journal d'accès, et
 le journal du frontend nginx la contient. Ne jamais le lire sans filtre :
@@ -255,10 +264,11 @@ Résultats dans `PROJECT_LOG.md` :
 - fait le 2026-12-08, en local : les 7 conteneurs healthy, `/readyz`,
   `/mailpit/` et `/mcp/stream` joignables par le réseau proxy, création de
   compte en CLI, sauvegarde puis restauration ;
-- reste à faire sur le Pi : site `https://penpot.bb-homelab.local` depuis
-  le tailnet et refusé hors tailnet, connexion, invitation reçue dans
-  Mailpit, export PNG, appel MCP de `cubbies`, export `.penpot` réimporté
-  sur l'instance locale, sauvegarde nocturne et moniteur Push.
+- fait le 2026-12-14, sur le Pi : site joignable depuis le tailnet et
+  refusé hors tailnet, connexion, export PNG, appel MCP, import de
+  fichiers `.penpot`, sauvegarde nocturne et moniteur Push ;
+- reste à faire : invitation reçue dans Mailpit, au premier
+  collaborateur.
 
 Export (PNG, SVG, PDF) sur le Pi : un démarrage à froid de Chromium
 dépasse le délai fixe de 10 s du pool de navigateurs de l'exporter. Le pool
@@ -271,8 +281,9 @@ fois.
 
 ## Notes de sécurité
 
-- Le compte de chaque projet n'a que ses propres fichiers ; une clé MCP
-  agit avec les droits de son compte. Toujours lui donner une expiration.
+- La clé MCP agit avec les droits du compte, donc sur toutes les
+  équipes. Toujours lui donner une expiration ; la régénérer révoque
+  l'ancienne.
 - La base n'est joignable que par le réseau interne de la stack.
 - Mailpit n'a pas de connexion et montre les liens de réinitialisation de
   mot de passe : qui le lit peut prendre n'importe quel compte. Caddy le
