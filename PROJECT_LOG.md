@@ -2492,3 +2492,30 @@ was done and why, by date.
   import; empty local files not imported. Local instance retired (owner decision), data kept on disk; the #255
   criterion "re-import on the local instance" is dropped.
 - **Refs**: #255, PR #330
+
+## 2026-12-15
+
+### PR #334 — fix(penpot): wait for Google Fonts before export captures
+
+- **Symptom**: every export (UI, MCP `export_shape`) rendered Google
+  Fonts text (Lato) in a serif fallback; the browser showed Lato.
+- **Cause**: not the internal network. The exporter loads Google Fonts
+  through the frontend proxy (`/internal/gfonts/`, 200 from its Chromium).
+  Its bitmap and SVG renderers sleep a fixed 1 s, wait for the fonts
+  already declared, then capture; on the Pi the render page needs about
+  3 s to run its scripts, so the capture came before Lato was requested
+  (font CSS requests answered 499, client gone). Same code in 2.20.0.
+- **Fix**: `services/penpot/scripts/exporter-start.sh`, the exporter's
+  command, raises that sleep to 6 s in `app.js` and refuses to start if
+  the target is missing (README gives the upgrade fallback). A render
+  now takes about 8 s instead of 3 s. The PDF renderer waits differently
+  and is not changed nor tested. MCDA: start script 385, WASM render
+  engine on the teams 340, upstream report only 275.
+- **Pi test**: same patch applied live to the running exporter (owner
+  approved), then MCP exports from `01_foundations`, page "Test screen":
+  two Lato texts as PNG (900, 400) and one as SVG, all in Lato, font
+  requests 200.
+- **automated review (Should Have)**: README states the PDF scope, the
+  two-render pool limit and the upgrade fallback; upstream report filed
+  as follow-up #333.
+- **Refs**: #332, PR #334, #333
