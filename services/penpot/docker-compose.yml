@@ -140,6 +140,17 @@ services:
     memswap_limit: 1536m
     # Chromium needs a larger /dev/shm than Docker's 64 MiB default.
     shm_size: 256m
+    # Lengthens the fixed render wait from 1 s to 6 s, else exports capture
+    # text before Google Fonts load (README, Export; #332). Replaces the
+    # image's `node app.js`; tini stays the entrypoint.
+    command: ["sh", "/opt/penpot/exporter-start.sh"]
+    volumes:
+      - type: bind
+        source: ./scripts/exporter-start.sh
+        target: /opt/penpot/exporter-start.sh
+        read_only: true
+        bind:
+          create_host_path: false
     environment:
       <<: [*penpot-flags, *penpot-secret-key, *penpot-public-uri]
       PENPOT_INTERNAL_URI: http://penpot-frontend:8080

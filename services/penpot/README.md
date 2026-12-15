@@ -18,7 +18,7 @@ compose. Tous les conteneurs : `cap_drop: [ALL]`, `no-new-privileges`,
 | --- | --- | --- | --- | --- |
 | `bb-homelab-penpot-frontend` | `penpotapp/frontend` | `penpot` (1001) | 256 Mo, 2 CPU | application web, proxy vers `/api`, `/ws`, `/mcp/` |
 | `bb-homelab-penpot-backend` | `penpotapp/backend` | `penpot` (1001) | 1,5 Go | API (JVM, tas à 60 % du plafond) |
-| `bb-homelab-penpot-exporter` | `penpotapp/exporter` | `penpot` (1001) | 1,5 Go | exports PNG, SVG, PDF (Chromium) |
+| `bb-homelab-penpot-exporter` | `penpotapp/exporter` | `penpot` (1001) | 1,5 Go | exports PNG, SVG, PDF (Chromium), attente de rendu allongée ([Polices Google](#polices-google-dans-les-exports)) |
 | `bb-homelab-penpot-mcp` | `penpotapp/mcp` | `node` | 256 Mo | serveur MCP multi-utilisateur |
 | `bb-homelab-penpot-postgres` | `postgres:15.20` | 999 | 512 Mo | base de données |
 | `bb-homelab-penpot-valkey` | `valkey/valkey:8.1.11` | 999 | 128 Mo | cache, sans persistance |
@@ -250,6 +250,8 @@ puis reprendre à l'étape 0.
 3. Changer les tags et digests des quatre images `penpotapp/*` ensemble
    (même version), puis `docker compose up -d` : les migrations tournent
    au démarrage du backend.
+4. Vérifier que l'exporter démarre : son script de démarrage refuse un
+   code amont changé ([Polices Google](#polices-google-dans-les-exports)).
 
 Retour arrière : une base migrée ne redescend pas. Remettre les anciennes
 images et restaurer l'archive de l'étape 2 ([Restauration](#restauration)).
@@ -277,6 +279,26 @@ Un export qui tombe juste après un redémarrage de l'exporter, ou pendant
 un recyclage, ou si plus de deux rendus tournent en même temps (export
 mêlant plusieurs échelles ou formats), peut encore échouer : relancer une
 fois.
+
+### Polices Google dans les exports
+
+L'exporter ouvre la page de rendu, attend 1 s fixe, attend les polices
+déjà déclarées, puis capture. Sur le Pi, la page met environ 3 s à
+exécuter ses scripts : l'attente des polices passait avant que Lato soit
+seulement demandée, et chaque export sortait en police de secours (#332).
+Le réseau n'y est pour rien : l'exporter charge les polices Google par le
+proxy du frontend (`/internal/gfonts/`), sans accès Internet.
+
+[`scripts/exporter-start.sh`](scripts/exporter-start.sh), monté en
+lecture seule et lancé comme commande de l'exporter, porte cette attente
+à 6 s dans `app.js` avant de démarrer : environ 5 s de plus par export.
+Le conteneur refuse de démarrer si la cible n'est plus trouvée ; après
+une mise à jour de Penpot, vérifier le code amont
+(`exporter/src/app/renderer/bitmap.cljs`), adapter le script ou le
+retirer si Penpot a corrigé l'attente.
+
+Contrôle : `docker logs bb-homelab-penpot-exporter` ne montre aucune
+erreur `exporter-start`, et un export d'un texte en Lato sort en Lato.
 
 ## Notes de sécurité
 
