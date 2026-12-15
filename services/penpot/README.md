@@ -252,6 +252,11 @@ puis reprendre à l'étape 0.
    au démarrage du backend.
 4. Vérifier que l'exporter démarre : son script de démarrage refuse un
    code amont changé ([Polices Google](#polices-google-dans-les-exports)).
+   S'il boucle (`docker logs bb-homelab-penpot-exporter` montre
+   `exporter-start: expected 2 render waits`), retirer `command:` et
+   `volumes:` du service `penpot-exporter`, relancer
+   `docker compose up -d` (exports en police de secours en attendant),
+   puis adapter le script au nouveau code.
 
 Retour arrière : une base migrée ne redescend pas. Remettre les anciennes
 images et restaurer l'archive de l'étape 2 ([Restauration](#restauration)).
@@ -276,26 +281,33 @@ dépasse le délai fixe de 10 s du pool de navigateurs de l'exporter. Le pool
 garde donc un navigateur prêt (`PENPOT_BROWSER_POOL_MIN=1`, deux au plus) ;
 Penpot le recycle toutes les 15 s environ, pour un coût mesuré quasi nul.
 Un export qui tombe juste après un redémarrage de l'exporter, ou pendant
-un recyclage, ou si plus de deux rendus tournent en même temps (export
-mêlant plusieurs échelles ou formats), peut encore échouer : relancer une
+un recyclage, peut encore échouer : relancer une fois. Un rendu dure
+environ 8 s ([Polices Google](#polices-google-dans-les-exports)) et le
+pool en mène deux à la fois : un export qui mêle plus de deux échelles ou
+formats peut dépasser le délai de 10 s ; l'exporter alors en plusieurs
 fois.
 
-### Polices Google dans les exports
+## Polices Google dans les exports
 
-L'exporter ouvre la page de rendu, attend 1 s fixe, attend les polices
-déjà déclarées, puis capture. Sur le Pi, la page met environ 3 s à
-exécuter ses scripts : l'attente des polices passait avant que Lato soit
-seulement demandée, et chaque export sortait en police de secours (#332).
-Le réseau n'y est pour rien : l'exporter charge les polices Google par le
-proxy du frontend (`/internal/gfonts/`), sans accès Internet.
+Les rendus PNG et SVG de l'exporter ouvrent la page de rendu, attendent
+1 s fixe, attendent les polices déjà déclarées, puis capturent. Sur le
+Pi, la page met environ 3 s à exécuter ses scripts : l'attente des
+polices passait avant que Lato soit seulement demandée, et chaque export
+sortait en police de secours (#332). Le réseau n'y est pour rien :
+l'exporter charge les polices Google par le proxy du frontend
+(`/internal/gfonts/`), sans accès Internet. Le rendu PDF attend d'abord
+l'élément à capturer, puis 2 s : il n'est pas modifié, et pas testé.
 
 [`scripts/exporter-start.sh`](scripts/exporter-start.sh), monté en
 lecture seule et lancé comme commande de l'exporter, porte cette attente
-à 6 s dans `app.js` avant de démarrer : environ 5 s de plus par export.
-Le conteneur refuse de démarrer si la cible n'est plus trouvée ; après
-une mise à jour de Penpot, vérifier le code amont
-(`exporter/src/app/renderer/bitmap.cljs`), adapter le script ou le
-retirer si Penpot a corrigé l'attente.
+à 6 s dans `app.js` avant de démarrer : un rendu passe d'environ 3 s à
+8 s. Le conteneur refuse de démarrer si la cible n'est plus trouvée.
+Comme le frontend attend un exporter sain, Penpot reste alors hors
+service : voir [Mise à jour](#mise-à-jour), étape 4.
+
+Signalement amont à faire : #333. Retirer le script quand une version de
+Penpot corrige l'attente (`exporter/src/app/renderer/bitmap.cljs` et
+`svg.cljs`).
 
 Contrôle : `docker logs bb-homelab-penpot-exporter` ne montre aucune
 erreur `exporter-start`, et un export d'un texte en Lato sort en Lato.

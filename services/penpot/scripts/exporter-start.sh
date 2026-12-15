@@ -22,7 +22,7 @@ cd /opt/penpot/exporter
 sed -i 's/app\.browser\.sleep(\([^,]*\), 1000)/app.browser.sleep(\1, 6000)/' app.js
 
 patched=$(grep -c 'app\.browser\.sleep([^,]*, 6000)' app.js || true)
-if [ "$patched" -ne 2 ]; then
+if [ "$patched" != 2 ]; then
   echo "exporter-start: expected 2 render waits at 6000 ms, found $patched (#332)" >&2
   exit 1
 fi

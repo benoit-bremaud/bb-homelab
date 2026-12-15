@@ -2507,10 +2507,15 @@ was done and why, by date.
   (font CSS requests answered 499, client gone). Same code in 2.20.0.
 - **Fix**: `services/penpot/scripts/exporter-start.sh`, the exporter's
   command, raises that sleep to 6 s in `app.js` and refuses to start if
-  the target is missing. About 5 s more per export. MCDA: start script
-  385, WASM render engine on the teams 340, upstream report only 275.
+  the target is missing (README gives the upgrade fallback). A render
+  now takes about 8 s instead of 3 s. The PDF renderer waits differently
+  and is not changed nor tested. MCDA: start script 385, WASM render
+  engine on the teams 340, upstream report only 275.
 - **Pi test**: same patch applied live to the running exporter (owner
-  approved), then MCP exports of two Lato texts (900, 400) from
-  `01_foundations`, page "Test screen": both render in Lato, font
+  approved), then MCP exports from `01_foundations`, page "Test screen":
+  two Lato texts as PNG (900, 400) and one as SVG, all in Lato, font
   requests 200.
-- **Refs**: #332, PR #PRNUM
+- **automated review (Should Have)**: README states the PDF scope, the
+  two-render pool limit and the upgrade fallback; upstream report filed
+  as follow-up #333.
+- **Refs**: #332, PR #PRNUM, #333
