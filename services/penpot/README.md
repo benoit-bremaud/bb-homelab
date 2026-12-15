@@ -256,7 +256,8 @@ puis reprendre à l'étape 0.
    `exporter-start: expected 2 render waits`), retirer `command:` et
    `volumes:` du service `penpot-exporter`, relancer
    `docker compose up -d` (exports en police de secours en attendant),
-   puis adapter le script au nouveau code.
+   puis adapter le script au nouveau code. Une fois le script adapté :
+   `git checkout -- docker-compose.yml`, `git pull`, `docker compose up -d`.
 
 Retour arrière : une base migrée ne redescend pas. Remettre les anciennes
 images et restaurer l'archive de l'étape 2 ([Restauration](#restauration)).
@@ -284,8 +285,8 @@ Un export qui tombe juste après un redémarrage de l'exporter, ou pendant
 un recyclage, peut encore échouer : relancer une fois. Un rendu dure
 environ 8 s ([Polices Google](#polices-google-dans-les-exports)) et le
 pool en mène deux à la fois : un export qui mêle plus de deux échelles ou
-formats peut dépasser le délai de 10 s ; l'exporter alors en plusieurs
-fois.
+formats peut dépasser le délai de 10 s ; exporter alors chaque format
+séparément.
 
 ## Polices Google dans les exports
 
