@@ -2495,7 +2495,7 @@ was done and why, by date.
 
 ## 2026-12-15
 
-### PR #PRNUM — fix(penpot): wait for Google Fonts before export captures
+### PR #334 — fix(penpot): wait for Google Fonts before export captures
 
 - **Symptom**: every export (UI, MCP `export_shape`) rendered Google
   Fonts text (Lato) in a serif fallback; the browser showed Lato.
@@ -2518,4 +2518,4 @@ was done and why, by date.
 - **automated review (Should Have)**: README states the PDF scope, the
   two-render pool limit and the upgrade fallback; upstream report filed
   as follow-up #333.
-- **Refs**: #332, PR #PRNUM, #333
+- **Refs**: #332, PR #334, #333
