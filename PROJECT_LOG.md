@@ -2519,3 +2519,25 @@ was done and why, by date.
   two-render pool limit and the upgrade fallback; upstream report filed
   as follow-up #333.
 - **Refs**: #332, PR #334, #333
+
+## 2026-12-17
+
+### Issue #335 — docs(penpot): complete the migration from the local instance
+
+- **What**: the files PR #330 left on the retired local instance are now
+  on the Pi: V-SEA `20_web-app` and `vev-1499_type2-cover`, the
+  `benoitbremaud-fr` team (projects `00_readme`, `01_foundations`,
+  `90_archive`, one empty file each), and the six empty PopCornTV
+  scaffolds in a new PopCornTV project `90_archive-local` (owner
+  decision). Not imported: two near-empty `New File 1` drafts.
+- **How**: `.penpot` v3 export on the local backend (REPL flag enabled
+  for the export, then reverted), import through the RPC
+  `import-binfile` (multipart `name`, `project-id`, `file`; a `version`
+  field sent as a string fails validation) with a one-day access token
+  of the owner, revoked afterwards. The 25 MB and 58 MB files that
+  failed in the browser import this way.
+- **Checks**: every file loads through `get-file`; media objects match
+  the local instance (184 and 74). Ids change; the old → new id map
+  stays in the session notes, not in this repository.
+- **Local instance**: stack and volumes untouched, still retired.
+- **Refs**: #335, #255, PR #330
