@@ -2522,22 +2522,26 @@ was done and why, by date.
 
 ## 2026-12-17
 
-### Issue #335 — docs(penpot): complete the migration from the local instance
+### Penpot: complete the migration from the local instance (#335)
 
 - **What**: the files PR #330 left on the retired local instance are now
-  on the Pi: V-SEA `20_web-app` and `vev-1499_type2-cover`, the
-  `benoitbremaud-fr` team (projects `00_readme`, `01_foundations`,
-  `90_archive`, one empty file each), and the six empty PopCornTV
-  scaffolds in a new PopCornTV project `90_archive-local` (owner
-  decision). Not imported: two near-empty `New File 1` drafts.
-- **How**: `.penpot` v3 export on the local backend (REPL flag enabled
-  for the export, then reverted), import through the RPC
-  `import-binfile` (multipart `name`, `project-id`, `file`; a `version`
-  field sent as a string fails validation) with a one-day access token
-  of the owner, revoked afterwards. The 25 MB and 58 MB files that
-  failed in the browser import this way.
-- **Checks**: every file loads through `get-file`; media objects match
-  the local instance (184 and 74). Ids change; the old → new id map
-  stays in the session notes, not in this repository.
-- **Local instance**: stack and volumes untouched, still retired.
+  on the Pi: V-SEA `20_web-app` (25 MB, 184 media objects) and
+  `vev-1499_type2-cover` (58 MB, 74), the `benoitbremaud-fr` team
+  (projects `00_readme`, `01_foundations`, `90_archive`, one empty file
+  each), and the six empty PopCornTV scaffolds in a new project
+  `90_archive-local` of the PopCornTV team. Empty files kept this time
+  as structure placeholders (owner decision, #335); the two `New File 1`
+  drafts hold nothing worth keeping and stay behind.
+- **How**: `.penpot` v3 export on the local backend (flag
+  `enable-urepl-server` enabled for the export, then removed), import
+  through the RPC `import-binfile` (multipart `name`, `project-id`,
+  `file`; a `version` field sent as a string fails validation) with a
+  one-day access token of the owner, revoked afterwards. The two large
+  files, which failed in the browser, import this way.
+- **Checks**: every file loads through `get-file`; media object counts
+  match the local instance. Ids change; no consumer repository
+  referenced the old ids.
+- **Local instance**: started for the export, compose file restored
+  (identical to its 2026-12-14 backup), stack stopped again, volumes
+  untouched; still retired.
 - **Refs**: #335, #255, PR #330
