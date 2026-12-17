@@ -2519,3 +2519,29 @@ was done and why, by date.
   two-render pool limit and the upgrade fallback; upstream report filed
   as follow-up #333.
 - **Refs**: #332, PR #334, #333
+
+## 2026-12-17
+
+### Penpot: complete the migration from the local instance (#335)
+
+- **What**: the files PR #330 left on the retired local instance are now
+  on the Pi: V-SEA `20_web-app` (25 MB, 184 media objects) and
+  `vev-1499_type2-cover` (58 MB, 74), the `benoitbremaud-fr` team
+  (projects `00_readme`, `01_foundations`, `90_archive`, one empty file
+  each), and the six empty PopCornTV scaffolds in a new project
+  `90_archive-local` of the PopCornTV team. Empty files kept this time
+  as structure placeholders (owner decision, #335); the two `New File 1`
+  drafts hold nothing worth keeping and stay behind.
+- **How**: `.penpot` v3 export on the local backend (flag
+  `enable-urepl-server` enabled for the export, then removed), import
+  through the RPC `import-binfile` (multipart `name`, `project-id`,
+  `file`; a `version` field sent as a string fails validation) with a
+  one-day access token of the owner, revoked afterwards. The two large
+  files, which failed in the browser, import this way.
+- **Checks**: every file loads through `get-file`; media object counts
+  match the local instance. Ids change; no consumer repository
+  referenced the old ids.
+- **Local instance**: started for the export, compose file restored
+  (identical to its 2026-12-14 backup), stack stopped again, volumes
+  untouched; still retired.
+- **Refs**: #335, #255, PR #330
