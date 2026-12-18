@@ -49,7 +49,7 @@ Immich suit le même chemin (ADR 0010). Décision et matrices :
 | `homelab-test` | essais |
 
 Jeton de `notifier` : label `pub-bb-homelab-notify-2026`, expiration à
-365 jours (2027-12-18, rotation suivie par #340). Il vit dans le
+365 jours après sa création (rotation suivie par #340). Il vit dans le
 gestionnaire de mots de passe (entrée « ntfy notifier token ») et dans
 `~/.config/bb-homelab/ntfy-token` (mode 600) sur chaque machine qui
 publie. Les mots de passe de `benoit` et `notifier` vivent dans le
@@ -158,7 +158,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat ~/.config/bb-homelab/ntfy-
 
 ## Rotation du jeton
 
-Avant l'expiration (2027-12-18, #340) ou après une fuite : créer le
+Avant l’expiration (365 jours après la création, #340) ou après une fuite : créer le
 nouveau jeton (étape 4), le copier sur chaque machine qui publie et dans
 la notification ntfy d'Uptime Kuma, vérifier avec `notify`, puis
 révoquer l'ancien :

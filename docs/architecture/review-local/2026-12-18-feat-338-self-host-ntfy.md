@@ -1,7 +1,7 @@
 # Local review — bb-homelab (feat/338-self-host-ntfy)
 
 - Date: 2026-12-18
-- Commit: 7049baf (round 1), fixes in the next commit
+- Commit: 7049baf (round 1), b72e6e3 (round 2)
 - Scope: branch diff `origin/main...HEAD`
 - Checks run: adversarial (fresh reviewer, 2 rounds) · design · docs · tests · containers · security (gitleaks, diff read) · correctness (adversarial, live ntfy container)
 - Verdict: fix Must Have first → fixed · Must 9 · Should 14 · Nice 6
@@ -9,7 +9,8 @@
 ## Adversarial review (#236)
 
 - Round 1 on `7049baf`: Must 4 · Should 9 · Nice 6 · unverified 2 · Push gate: closed
-- Round 2 on the fix commit: pending
+- Round 2 on `b72e6e3`: 17 fixed · 0 not fixed · 0 regressed · new Must 0 (new Should 1: empty body without iconv; Nice 2: `-K -` assertion, token expiry date) · **Push gate: open**
+- Round 3 on the follow-up commit (round 2 Should and Nices): pending
 - Optional second review (owner's own account): not run (never a gate step)
 
 ## Pre-merge gate (head SHA 7049baf, `--push` mode)
@@ -17,7 +18,7 @@
 | Step | Result |
 |---|---|
 | 0 CI mirror | ✅ shellcheck (`-e SC1091`, all repo scripts) · ✅ yamllint (0 errors) · ✅ markdownlint-cli2 0.13.0 (0 errors) · hadolint n/a (no Dockerfile) · CodeQL, Scorecard, dependency-review: CI-only |
-| 1 Tests | ✅ `test-notify.sh` 54/54 under dash, bash, `bash --posix`, `zsh --emulate sh` · ✅ end-to-end smoke on a throwaway ntfy v2.38.4 with the branch `server.yml` (ACL, 403s, long UTF-8 message, `require_login`) |
+| 1 Tests | ✅ `test-notify.sh` 56/56 under dash, bash, `bash --posix`, `zsh --emulate sh` · ✅ end-to-end smoke on a throwaway ntfy v2.38.4 with the branch `server.yml` (ACL, 403s, long UTF-8 message, `require_login`) |
 | 2 Coverage | n/a — no application code (project deviation, CLAUDE.md); every case of `notify.sh` has a test |
 | 3 SonarQube | ✅ PASSED on 7049baf |
 | 4 Secrets | ✅ gitleaks clean (`origin/main..HEAD`) · no tracked `.env` · diff read: nothing sensitive |
@@ -77,7 +78,7 @@
 - Adversarial: 4 Must on docs and ADR drift, live-verified script and config; all fixed.
 - Design: ADR 0015 needed, ntfy must not watch itself; helper kept by owner decision.
 - Docs: dead references and stale wording fixed.
-- Tests: suite rebuilt, 25 → 54 cases, portable across four shells.
+- Tests: suite rebuilt, 25 → 56 cases, portable across four shells.
 - Containers: conformant; healthcheck host fixed.
 - Security: gitleaks clean, token never in argv, ACL verified live.
 - Correctness: long and UTF-8 messages, header injection, ACL 403s verified on a live container.

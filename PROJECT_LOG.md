@@ -2556,7 +2556,7 @@ was done and why, by date.
   no attachments, 7-day cache), Caddy site `ntfy.bb-homelab.local` for
   the PC web app, nightly backup of `user.db` and `cache.db` at 03:45
   with off-Pi copy, and the `notify.sh` helper (POSIX sh + curl, token
-  on stdin, messages cut at 4000 bytes on a UTF-8 boundary, 54 tests
+  on stdin, messages cut at 4000 bytes on a UTF-8 boundary, 56 cases
   with a stub curl). ADR 0015 supersedes the single-channel decision of
   ADR 0004: ntfy for tailnet emitters, the Telegram bot stays the
   external channel and watches ntfy itself.

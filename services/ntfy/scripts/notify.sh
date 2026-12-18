@@ -60,9 +60,12 @@ case "${priority}" in
 esac
 
 # Keep the first 4000 bytes; iconv -c drops a UTF-8 character cut in
-# half, which ntfy would otherwise refuse (400).
+# half, which ntfy would otherwise refuse (400). Without iconv, keep the
+# raw cut rather than send an empty body.
 if [ "$(printf '%s' "${message}" | wc -c)" -gt 4000 ]; then
-  message="$(printf '%s' "${message}" | head -c 4000 | iconv -c -f UTF-8 -t UTF-8 2>/dev/null || true)"
+  cut="$(printf '%s' "${message}" | head -c 4000)"
+  message="$(printf '%s' "${cut}" | iconv -c -f UTF-8 -t UTF-8 2>/dev/null)" || true
+  [ -n "${message}" ] || message="${cut}"
 fi
 
 url="${NTFY_URL:-http://127.0.0.1:2586}"

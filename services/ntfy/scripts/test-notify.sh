@@ -81,7 +81,7 @@ check "priority header" has_arg "Priority: high"
 check "tags header" has_arg "Tags: warning"
 check "fail on HTTP error" has_arg "-fsS"
 check "config from stdin" has_arg "-K"
-check "config file is stdin" has_arg "-"
+check "config file is stdin" test "$(grep -A1 -xF -- -K "${WORK}/args" | tail -n 1)" = "-"
 check "token on stdin" grep -qxF 'header = "Authorization: Bearer tk_testtoken123"' "${WORK}/stdin"
 refute "token leaked into argv" grep -qF tk_testtoken123 "${WORK}/args"
 
@@ -123,6 +123,12 @@ expect "long message" 0 "" homelab-test "$(repeat a 5000)"
 check "cut to 4000 bytes" has_arg "$(repeat a 4000)"
 expect "long UTF-8 message" 0 "" homelab-test "$(repeat a 3999)ééé"
 check "cut before a split character" has_arg "$(repeat a 3999)"
+# Without a working iconv, the raw cut is sent, never an empty body.
+printf '#!/bin/sh\nexit 127\n' > "${WORK}/bin/iconv"
+chmod +x "${WORK}/bin/iconv"
+expect "long message without iconv" 0 "" homelab-test "$(repeat a 5000)"
+check "raw cut kept without iconv" has_arg "$(repeat a 4000)"
+rm -f "${WORK}/bin/iconv"
 
 # Sad paths: rejected before curl runs (exit 2, checked by expect).
 expect "no args" 2 "usage:"

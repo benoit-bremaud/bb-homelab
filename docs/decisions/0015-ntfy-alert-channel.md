@@ -53,7 +53,7 @@ Telegram.
   - deux canaux à maintenir au lieu d'un, dont Telegram pour le seul
     externe ;
   - un service de plus sur le Pi, avec sa sauvegarde (03:45) ;
-  - un jeton qui expire le 2027-12-18 : sans rotation, les émetteurs
+  - un jeton qui expire 365 jours après sa création : sans rotation, les émetteurs
     échouent en 401 (#340) ;
   - une cinquième copie de l'IP tailnet dans un compose (liste de
     l'ADR 0007 tenue à jour) ;
