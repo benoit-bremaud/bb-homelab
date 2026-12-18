@@ -1,0 +1,23 @@
+# ntfy server configuration (issue #338). Mounted read-only at
+# /etc/ntfy/server.yml. No secret here: users, ACL and tokens live in
+# auth-file and are created from the CLI (README, Users and tokens).
+
+# URL the phone subscribes to (MagicDNS name of the Pi, tailnet only).
+base-url: "http://bb-homelab:2586"
+listen-http: ":2586"
+
+# Closed instance: nothing readable or writable without an account.
+auth-file: "/var/lib/ntfy/user.db"
+auth-default-access: "deny-all"
+enable-signup: false
+enable-login: true
+
+# Messages are kept 7 days so the phone catches up after being offline.
+cache-file: "/var/lib/ntfy/cache.db"
+cache-duration: "168h"
+
+# No attachment-cache-dir: attachments stay disabled.
+
+# Not set on purpose: behind-proxy. The phone reaches ntfy directly, so
+# trusting X-Forwarded-For would let any tailnet client pick its own
+# rate-limit identity. Caddy clients then share one rate-limit bucket.

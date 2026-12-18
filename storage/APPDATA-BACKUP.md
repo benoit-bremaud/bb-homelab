@@ -1,8 +1,9 @@
-# Sauvegarde des données Caddy, Uptime Kuma, PopCornTV, Jellyfin et Forgejo
+# Sauvegarde des données Caddy, Uptime Kuma, PopCornTV, Jellyfin, Forgejo et ntfy
 
 Sauvegarde nocturne de la PKI Caddy, des données Uptime Kuma, de la base
 PopCornTV (#240), de la configuration Jellyfin et de tout l'état de
-Forgejo (#260), avec la procédure de restauration (issue #138).
+Forgejo (#260) et des bases de ntfy (#338), avec la procédure de
+restauration (issue #138).
 
 > **Jellyfin : sauvegarde suspendue depuis le 2026-11-05.** Le service est
 > arrêté en attendant PopCornTV ; sa ligne cron (`20 3 * * *`, ci-dessous)
@@ -20,6 +21,7 @@ Forgejo (#260), avec la procédure de restauration (issue #138).
 | `popcorntv` | `bb-homelab-popcorntv` | `/app/data` | base SQLite (comptes, bibliothèques, progression) | `app_data/` |
 | `jellyfin` | `bb-homelab-jellyfin` | `/config` | bibliothèques, utilisateurs, réglages | `config/` |
 | `forgejo` | `bb-homelab-forgejo` | `/var/lib/gitea` | dépôts git, base SQLite, `app.ini`, clé d'hôte SSH | `var_lib_gitea/` |
+| `ntfy` | `bb-homelab-ntfy` | `/var/lib/ntfy` | `user.db` (comptes, droits, jetons), `cache.db` (messages des 7 derniers jours) | `var_lib_ntfy/` |
 
 Non sauvegardés : `/config` de Caddy (régénéré au démarrage), `/cache` de
 Jellyfin et `/app/cache` de PopCornTV (reconstructibles) et les médias
@@ -32,6 +34,9 @@ ailleurs en clair.
 
 L'archive `forgejo` contient tous les dépôts et `custom/conf/app.ini`
 (jetons internes, copie de `FORGEJO_SECRET_KEY`) : même règle.
+
+L'archive `ntfy` contient les jetons d'accès en clair (`user.db`) : même
+règle.
 
 ## Fonctionnement
 
@@ -49,7 +54,7 @@ le PC récupère ensuite les archives (voir [OFFPI-COPY.md](OFFPI-COPY.md)).
 
 1. Dans Uptime Kuma, créer les moniteurs **Push** : `backup-caddy`,
    `backup-uptime-kuma`, `backup-popcorntv`, `backup-jellyfin`,
-   `backup-forgejo`, `backup-penpot`, intervalle `93600` s, 0 retry,
+   `backup-forgejo`, `backup-penpot`, `backup-ntfy`, intervalle `93600` s, 0 retry,
    notification `BB Infra Alerts` (même réglage que `backup-n8n`).
 2. Enregistrer chaque URL hors de git :
 
@@ -59,7 +64,8 @@ le PC récupère ensuite les archives (voir [OFFPI-COPY.md](OFFPI-COPY.md)).
    ```
 
    Idem pour `kuma-push-uptime-kuma`, `kuma-push-popcorntv`,
-   `kuma-push-jellyfin`, `kuma-push-forgejo` et `kuma-push-penpot`.
+   `kuma-push-jellyfin`, `kuma-push-forgejo`, `kuma-push-penpot` et
+   `kuma-push-ntfy`.
 3. Ajouter à `crontab -e`, décalé après n8n (03:00) et Vaultwarden (03:05) :
 
    ```cron
@@ -69,6 +75,7 @@ le PC récupère ensuite les archives (voir [OFFPI-COPY.md](OFFPI-COPY.md)).
    25 3 * * * mkdir -p /home/benoit/backups/popcorntv && KUMA_PUSH_URL="$(cat /home/benoit/.config/bb-homelab/kuma-push-popcorntv)" /home/benoit/bb-homelab/storage/scripts/appdata-backup.sh popcorntv bb-homelab-popcorntv /app/data >> /home/benoit/backups/popcorntv/backup.log 2>&1
    35 3 * * * mkdir -p /home/benoit/backups/forgejo && KUMA_PUSH_URL="$(cat /home/benoit/.config/bb-homelab/kuma-push-forgejo)" /home/benoit/bb-homelab/storage/scripts/appdata-backup.sh forgejo bb-homelab-forgejo /var/lib/gitea >> /home/benoit/backups/forgejo/backup.log 2>&1
    40 3 * * * mkdir -p /home/benoit/backups/penpot && KUMA_PUSH_URL="$(cat /home/benoit/.config/bb-homelab/kuma-push-penpot)" /home/benoit/bb-homelab/services/penpot/scripts/backup.sh >> /home/benoit/backups/penpot/backup.log 2>&1
+   45 3 * * * mkdir -p /home/benoit/backups/ntfy && KUMA_PUSH_URL="$(cat /home/benoit/.config/bb-homelab/kuma-push-ntfy)" /home/benoit/bb-homelab/storage/scripts/appdata-backup.sh ntfy bb-homelab-ntfy /var/lib/ntfy >> /home/benoit/backups/ntfy/backup.log 2>&1
    ```
 
    Forgejo passe après Immich (03:30, [BACKUP.md](../services/immich/BACKUP.md)).
@@ -122,6 +129,7 @@ compose utilisent `create_host_path: false`.
 | `popcorntv` | `services/popcorntv` | `app_data` | `/mnt/appdata/popcorntv/data` | `1000:1000` |
 | `jellyfin` | `services/jellyfin` | `config` | `/mnt/appdata/jellyfin/config` | `0:0` |
 | `forgejo` | `services/forgejo` | `var_lib_gitea` | `/mnt/appdata/forgejo` | `1000:1000` |
+| `ntfy` | `services/ntfy` | `var_lib_ntfy` | `/mnt/appdata/ntfy` | `1000:1000` |
 
 Exemple pour Uptime Kuma (remplacer les quatre valeurs pour un autre service) :
 

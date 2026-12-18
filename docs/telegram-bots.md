@@ -4,6 +4,14 @@ Inventaire de tous les bots Telegram créés par le propriétaire, homelab
 et autres projets confondus, avec le service qui utilise chacun et la
 décision prise à son sujet (issue #227).
 
+## Remplacement par ntfy
+
+Les notifications du homelab passent à ntfy, auto-hébergé sur le Pi
+([services/ntfy](../services/ntfy/README.md), #338). Chaque émetteur
+migre par sa propre issue ; un bot n'est supprimé qu'une fois sa
+migration confirmée par le propriétaire. Healthchecks.io et les
+applications hébergées hors du tailnet ne peuvent pas joindre ntfy.
+
 ## Règles
 
 - Les tokens ne vivent que dans le gestionnaire de mots de passe et dans

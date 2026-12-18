@@ -2545,3 +2545,29 @@ was done and why, by date.
   (identical to its 2026-12-14 backup), stack stopped again, volumes
   untouched; still retired.
 - **Refs**: #335, #255, PR #330
+
+## 2026-12-18
+
+### ntfy: self-hosted push notifications replace Telegram (#338)
+
+- **What**: new service `services/ntfy/` (ntfy v2.38.4, tag + digest
+  pinned, uid 1000, read-only rootfs, `cap_drop: [ALL]`, 128 MB cap,
+  healthcheck on `/v1/health`), closed instance (`deny-all`, no signup,
+  no attachments, 7-day cache), Caddy site `ntfy.bb-homelab.local` for
+  the PC web app, nightly backup of `user.db` and `cache.db` at 03:45
+  with off-Pi copy, and the `notify` helper script (POSIX sh + curl,
+  token on stdin, 25 tests with a stub curl).
+- **Why**: own the phone notification channel instead of depending on
+  Telegram (MCDA in huis-clos #57: ntfy 455/500, Gotify 405, custom Expo
+  app 260).
+- **Decision — phone access**: direct port bound to `127.0.0.1` and the
+  Pi's tailnet IP (`http://bb-homelab:2586`, WireGuard-encrypted), the
+  Immich/Jellyfin path, because Android neither resolves
+  `*.bb-homelab.local` nor trusts the Caddy internal CA (MCDA: 450 vs
+  350 for Caddy + CA on Android, 330 for Tailscale Serve).
+- **Accounts**: `benoit` read-only and `notifier` write-only on
+  `homelab-*`; token `pub-bb-homelab-notify-2026`, 365-day expiry.
+- **Limit**: tailnet only, so Healthchecks.io (Pi-unreachable alert) and
+  apps hosted outside the tailnet cannot publish; they keep their
+  channel. Telegram bots stay until the owner confirms ntfy works.
+- **Refs**: #338

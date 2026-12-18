@@ -65,6 +65,7 @@ services:
       proxy-immich: {}
       proxy-forgejo: {}
       proxy-penpot: {}
+      proxy-ntfy: {}
       proxy-popcorntv:
         # Fixed address: PopCornTV trusts X-Forwarded-For from this IP only
         # (TRUST_PROXY in services/popcorntv/docker-compose.yml).
@@ -83,6 +84,7 @@ services:
           - immich.bb-homelab.local
           - git.bb-homelab.local
           - penpot.bb-homelab.local
+          - ntfy.bb-homelab.local
     # Caddy is the frontal reverse proxy (80/443) for the whole homelab, so
     # it gets a liveness probe like every backend. It hits the plain-HTTP
     # /healthz route defined in the Caddyfile (a localhost-only site), proving
@@ -129,6 +131,9 @@ networks:
     external: true
   proxy-penpot:
     name: bb-homelab-proxy-penpot
+    external: true
+  proxy-ntfy:
+    name: bb-homelab-proxy-ntfy
     external: true
   proxy-popcorntv:
     # Created with --subnet 10.203.60.0/29 for Caddy's fixed IP.

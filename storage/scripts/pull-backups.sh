@@ -25,6 +25,7 @@ SOURCES=(
   "backups/jellyfin/:jellyfin"
   "backups/forgejo/:forgejo"
   "backups/penpot/:penpot"
+  "backups/ntfy/:ntfy"
 )
 
 log() { printf '[pull-backups] %s\n' "$*"; }

@@ -239,6 +239,18 @@ penpot.bb-homelab.local {
 	reverse_proxy penpot-frontend:8080
 }
 
+# ---- ntfy ----
+# ntfy.bb-homelab.local → ntfy push notifications (#338) on its own proxy
+# network: web app and publishing from the PC. The Android app cannot
+# resolve this name nor trust the internal CA: it subscribes through the
+# direct port instead (http://bb-homelab:2586, published by services/ntfy/).
+# Caddy upgrades the WebSocket subscriptions automatically.
+ntfy.bb-homelab.local {
+	tls internal
+	import tailnet_only /v1/health
+	reverse_proxy ntfy:2586
+}
+
 # ---- Health check ----
 # Plain-HTTP liveness endpoint for the Docker healthcheck (see
 # docker-compose.yml). Scoped to the `localhost` host on HTTP only, so it

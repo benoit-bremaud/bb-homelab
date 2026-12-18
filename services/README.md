@@ -20,6 +20,7 @@ infrastructure (reverse proxy, Tailscale) which is bootstrapped first.
 | Immich (screenshots) | `immich/` | issue #224 | Compose ready; Pi deploy waits for fixed upstream images (ADR 0010) |
 | Forgejo (git forge) | `forgejo/` | issue #260 | Live on the Pi since 2026-11-21 (ADR 0011) |
 | Penpot (design) | `penpot/` | issue #255 | Live on the Pi since 2026-12-14 |
+| ntfy (push notifications) | `ntfy/` | issue #338 | Compose ready; replaces Telegram once the phone test passes |
 | PostgreSQL | `postgres/` | issue #17 | Planned |
 | brasse-bouillon backend | `brasse-bouillon/` | issue #15 | Planned |
 | brasse-bouillon frontend | `brasse-bouillon/` | issue #16 | Planned |
