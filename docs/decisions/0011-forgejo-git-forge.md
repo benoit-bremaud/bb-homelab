@@ -1,6 +1,6 @@
 # ADR 0011 — Forgejo comme forge git auto-hébergée
 
-- **Status**: Accepted
+- **Status**: Accepted (decision 5 superseded by [ADR 0013](0013-forgejo-actions-mirror-just-check.md) for repositories that adopt the mirror)
 - **Date**: 2026-11-20
 
 ## Context

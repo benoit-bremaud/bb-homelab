@@ -25,11 +25,19 @@ leurs totaux.
 
 ## Decision
 
-1. **Forgejo Actions rejoue `just check`, rien d'autre.** Un job lance
-   `mise install` puis `mise x -- just check`. Aucun contrôle n'existe
-   seulement dans le YAML : on modifie la recette, pas le workflow.
-   Un run rouge bloque la fusion ; un run vert ne l'autorise jamais à
-   lui seul. La porte locale (`just gate`) reste la source de vérité.
+1. **Une recette `just` par déclencheur, rien d'autre.** Un job lance
+   `mise install` puis une seule recette : `mise x -- just check` en
+   pull request, `mise x -- just nightly` pour le run hebdomadaire.
+   Aucun contrôle n'existe seulement dans le YAML : on modifie la
+   recette, pas le workflow. Un run rouge bloque la fusion ; un run vert
+   ne l'autorise jamais à lui seul. La porte locale (`just gate`) reste
+   la source de vérité.
+
+   | Option | Total /500 |
+   | --- | --- |
+   | **A. Une recette par déclencheur** | **410** |
+   | B. Dérive en local seulement | 390 |
+   | C. Étapes de dérive dans le YAML | 340 |
 
 2. **Invariants de sécurité.**
    - Aucun secret sur la forge (dépôt, organisation, utilisateur) et
@@ -57,13 +65,20 @@ leurs totaux.
    - Secrets : gitleaks, garde contre les fichiers `.env`, les clés et
      les gros fichiers.
    - Linters : shellcheck, yamllint, hadolint, Biome ou ruff selon le
-     dépôt, `docker compose config -q`, ansible-lint.
+     dépôt, `docker compose --env-file .env.example config -q` par
+     service, ansible-lint.
    - Documentation : markdownlint-cli2, `lychee --offline`, typos.
    - Conventions : commitlint, nom de branche.
    - Workflows : actionlint, zizmor.
    - Sécurité : Semgrep CE (règles locales), osv-scanner, Trivy
      (config et fichiers).
    - Dépôts applicatifs : tests et couverture ≥ 80 %.
+
+   Cette liste est un menu : chaque dépôt n'active que ce qui le
+   concerne (pas de Semgrep sans code applicatif, pas d'osv-scanner
+   sans fichier de verrouillage). Trivy (config et fichiers) entre dans
+   `just check` par cette décision ; Trivy sur les images reste dans
+   `just gate`.
 
 4. **Documentation : socle et structure.**
 
@@ -75,7 +90,7 @@ leurs totaux.
 
    Deux contrôles scriptés s'ajoutent au socle : un README par service,
    et le format des ADR. L'orthographe française (cspell) tourne chaque
-   semaine, sans bloquer.
+   semaine dans `just nightly`, sans bloquer.
 
 5. **Run hebdomadaire : la dérive seule, non bloquant.**
 
@@ -85,8 +100,9 @@ leurs totaux.
    | B. Dérive et hygiène | 390 |
    | C. Analyses lourdes | 335 |
 
-   Liens externes (lychee en ligne), nouvelles vulnérabilités
-   (osv-scanner, Trivy sur les images), cspell français.
+   La recette `just nightly` regroupe : liens externes (lychee en
+   ligne), nouvelles vulnérabilités (osv-scanner, Trivy sur les images
+   publiées, en plus de `just gate`), cspell français.
 
 6. **Alerte d'échec hebdomadaire : un timer systemd sur le Pi.**
 
@@ -99,20 +115,23 @@ leurs totaux.
    Le timer lit le dernier run planifié par l'API Forgejo et pousse son
    état vers Uptime Kuma, qui alerte par Telegram.
 
-7. **Hôte du runner : le HP ProBook maintenant, une VM Proxmox
-   ensuite.**
+7. **Hôte du runner : une VM Proxmox sur le Lenovo ST50 V2.**
 
    | Option | Total /500 |
    | --- | --- |
-   | **A. ProBook dédié, puis VM Proxmox** | **395** |
-   | B. Attendre Proxmox | 345 |
-   | C. Conteneur sur le Pi | 320 |
+   | **A. VM sur le Lenovo** | **405** |
+   | B. VM KVM sur le HP ProBook | 340 |
+   | C. Docker de l'hôte du ProBook | 320 |
 
-   Le runner ne tourne jamais sur l'hôte de la forge : l'option C est
-   interdite. La cible est une VM sur le Lenovo ST50 V2, installée par
-   le même playbook.
+   Le choix initial (ProBook dédié, puis Lenovo, 395) supposait un
+   ProBook libre. L'audit du 2026-12-18 montre qu'il sert déjà le
+   modèle de langage de l'assistant vocal appelé par Home Assistant,
+   avec 8 Go de RAM : il n'est pas dédié. Le runner attend donc
+   l'installation de Proxmox sur le Lenovo.
 
-   Quand Forgejo migrera à son tour sur le Lenovo, runner et forge
+   « L'hôte de la forge » désigne le système qui exécute Forgejo, pas
+   l'hyperviseur. Le runner n'y tourne jamais (pas de conteneur sur le
+   Pi). Quand Forgejo migrera à son tour sur le Lenovo, runner et forge
    partageront un hyperviseur : le runner reste dans une **VM dédiée,
    sur un bridge isolé, derrière le pare-feu Proxmox**.
 
@@ -122,8 +141,20 @@ leurs totaux.
    | B. Machine physique à demeure | 355 |
    | C. Conteneur LXC non privilégié | 350 |
 
-   Sortie réseau : Internet et le port HTTPS de la forge, aucune autre
-   route vers le LAN, la base ou les volumes de Forgejo.
+   Sortie réseau : Internet et la forge seule, aucune autre route vers
+   le LAN, la base ou les volumes de Forgejo. Le port 443 du Pi sert
+   tous les sites par Caddy, d'où trois verrous :
+   - la VM rejoint le tailnet comme nœud tagué ;
+   - la politique du tailnet n'autorise ce tag que vers le Pi, port 443 ;
+   - Caddy refuse l'IP tailnet du runner sur tous les sites sauf
+     `git.bb-homelab.local`, dans le bloc `tailnet_only` pour que chaque
+     nouveau site en hérite.
+
+   | Option | Total /500 |
+   | --- | --- |
+   | **A. Tag, ACL et refus Caddy** | **430** |
+   | B. ACL seule, risque consigné | 380 |
+   | C. Port Caddy dédié à la forge | 340 |
 
 8. **Moteur de conteneurs : un démon Docker dans la machine du
    runner.**
@@ -146,32 +177,38 @@ leurs totaux.
 
 **Positive:**
 
-- Un contrôle que personne ne contourne : une pull request sans
-  `just check` vert ne fusionne pas, quelle que soit la machine.
-- Une seule définition des contrôles : la recette `just check`, rejouée
+- Un contrôle que personne ne contourne, sauf le propriétaire par la
+  procédure de secours : une pull request sans `just check` vert ne
+  fusionne pas, quelle que soit la machine.
+- Une seule définition des contrôles : les recettes `just`, rejouées
   à l'identique en local et sur la forge.
-- Aucun secret sur la forge : un workflow malveillant n'a rien à voler.
+- Aucun secret de longue durée sur la forge : un workflow malveillant
+  ne voit que le jeton du job, valable le temps du run. L'identifiant
+  d'enregistrement du runner reste sur sa machine.
 - La dérive (liens, vulnérabilités) est vue chaque semaine, avec une
   alerte qui arrive.
 
 **Negative:**
 
-- Une machine de plus à maintenir (ProBook, puis VM), avec son playbook
-  et ses mises à jour.
+- La faille du contournement local reste ouverte jusqu'à l'installation
+  de Proxmox sur le Lenovo.
+- Une VM de plus à maintenir, avec son playbook et ses mises à jour.
 - Prérequis par dépôt : un `justfile` et un `mise.toml` à la racine
-  (#171 pour ce dépôt).
-- Les workflows hérités sous `.github/workflows/` seraient exécutés par
-  Forgejo dès qu'un runner est branché : à nettoyer avant (ADR 0014,
-  #314).
+  (#171 pour ce dépôt, à étendre aux recettes `check` et `nightly`).
+- Le bloc `tailnet_only` de Caddy porte une exception de plus, l'IP
+  tailnet du runner : à mettre à jour si la VM change d'IP.
+- Les workflows hérités sous `.github/workflows/` seraient mis en file
+  ou exécutés par Forgejo, selon les labels du runner, dès qu'il est
+  branché : à nettoyer avant (ADR 0014, #314).
 - `FORGEJO__actions__ENABLED` passe à `true` dans
   `services/forgejo/docker-compose.yml` (#272).
-- Forgejo Actions ressemble à GitHub Actions sans être compatible. À
-  vérifier au premier run : `permissions` et `continue-on-error` au
-  niveau du job sont ignorés, `upload-artifact@v4` échoue, pas de
-  SARIF, zizmor sur `.forgejo/workflows/` non testé, référence extraite
-  par `checkout` sur une pull request.
-- Le timer d'alerte ajoute un service au Pi et un jeton de lecture de
-  l'API Forgejo.
+- Forgejo Actions ressemble à GitHub Actions sans être compatible.
+  Points non testés, à vérifier au premier run : prise en compte de
+  `permissions` et de `continue-on-error` au niveau du job,
+  `upload-artifact@v4`, sortie SARIF, zizmor sur `.forgejo/workflows/`,
+  référence extraite par `checkout` sur une pull request.
+- Le timer d'alerte ajoute un service au Pi et un jeton du compte bot,
+  en lecture seule, nommé et daté.
 - Runner hors service : seul le propriétaire lève la protection de
   branche, fusionne, la rétablit et le consigne dans `PROJECT_LOG.md`.
 
@@ -179,9 +216,36 @@ leurs totaux.
 
 - **Rester sans runner** (ADR 0011, décision 5) : laisse la faille du
   contournement local.
+- **Dérive en local seulement (390)** : dépend du PC allumé ; l'alerte
+  du Pi ne verrait plus la dérive.
+- **Étapes de dérive dans le YAML (340)** : des contrôles hors recette,
+  qui dérivent.
+- **Socle seul en pull request (410)** : laisse passer les
+  vulnérabilités connues et les workflows dangereux jusqu'à la porte
+  locale.
 - **Tout en pull request (335)** : runs longs, faux positifs bloquants
   (liens externes, nouvelles vulnérabilités sans rapport avec le
   changement).
+- **Documentation, socle seul (400)** : rien ne vérifie le README par
+  service ni le format des ADR.
+- **Orthographe française bloquante (355)** : faux positifs sur les
+  termes techniques.
+- **Timer sur le PC (370)** : le PC n'est pas toujours allumé.
+- **VM KVM sur le HP ProBook (340)** : hôte déjà en production pour
+  l'assistant vocal, 8 Go de RAM partagés, deux installations au lieu
+  d'une.
+- **Docker de l'hôte du ProBook (320)** : le runner aurait les droits
+  root sur une machine en production ; contraire à l'invariant
+  d'isolation.
+- **Forgejo reste sur le Pi (320)** : runner et forge sur deux machines,
+  mais la migration de la forge vers le Lenovo serait abandonnée et le
+  Pi resterait chargé.
+- **ACL seule (380)** : le runner joindrait tous les sites du Pi en
+  HTTPS.
+- **Port Caddy dédié à la forge (340)** : un second port et une URL de
+  clone différente.
+- **Machine physique à demeure (355)** : une machine de plus à
+  alimenter et à maintenir.
 - **Dérive et hygiène (390)** : TruffleHog sans vérification, jscpd,
   code mort ; ajoutables plus tard, dépôt par dépôt, dans
   `just nightly`.
@@ -190,7 +254,7 @@ leurs totaux.
 - **Conteneur LXC (350)** : noyau partagé avec l'hôte, option `nesting`
   requise pour Docker.
 - **Podman rootless (380)** : meilleure isolation, compatibilité avec
-  le runner non testée ; il passe devant si l'isolation pèse 45.
+  le runner non testée.
 - **Exécution `host` (280)** : aucun cloisonnement entre les jobs.
 - **Mailer Forgejo (340)** : pas de serveur de messagerie sur le
   homelab.
@@ -200,8 +264,11 @@ leurs totaux.
 
 ## Refs
 
-- Issues #280, #262 (epic), #272 (activation et runner), #289
-  (playbook), #171 (`justfile`), #314 (workflows hérités)
+- Issues #280, #262 (epic), #272 (activation et runner), #288 (hôte du
+  runner), #289 (playbook), #171 (`justfile`), #314 (workflows hérités)
+- Dépôt privé `benoit/lenovo-st50v2-server` sur la forge : issues 3 à 5
+  (Proxmox, durcissement, accès tailnet), issue 11 (migration de
+  Forgejo)
 - [ADR 0011](0011-forgejo-git-forge.md) — décision 5 remplacée par cet
   ADR
 - [ADR 0014](0014-forgejo-role-against-github.md) — rôle de Forgejo

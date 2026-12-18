@@ -78,7 +78,7 @@ services:
       - FORGEJO__session__COOKIE_SECURE=true
       # No third-party avatar lookups.
       - FORGEJO__picture__DISABLE_GRAVATAR=true
-      # No Forgejo Actions runner (ADR 0011, decision 5).
+      # Actions off until #272 enables the CI mirror (ADR 0013).
       - FORGEJO__actions__ENABLED=false
       - FORGEJO__log__LEVEL=${FORGEJO_LOG_LEVEL:-Info}
       - TZ=${TZ:-Europe/Paris}
