@@ -1,7 +1,7 @@
 # Local review — bb-homelab (feat/338-self-host-ntfy)
 
 - Date: 2026-12-18
-- Commit: 7049baf (round 1), b72e6e3 (round 2)
+- Commit: 7049baf (round 1), b72e6e3 (round 2), b41bf3e (round 3)
 - Scope: branch diff `origin/main...HEAD`
 - Checks run: adversarial (fresh reviewer, 2 rounds) · design · docs · tests · containers · security (gitleaks, diff read) · correctness (adversarial, live ntfy container)
 - Verdict: fix Must Have first → fixed · Must 9 · Should 14 · Nice 6
@@ -10,7 +10,7 @@
 
 - Round 1 on `7049baf`: Must 4 · Should 9 · Nice 6 · unverified 2 · Push gate: closed
 - Round 2 on `b72e6e3`: 17 fixed · 0 not fixed · 0 regressed · new Must 0 (new Should 1: empty body without iconv; Nice 2: `-K -` assertion, token expiry date) · **Push gate: open**
-- Round 3 on the follow-up commit (round 2 Should and Nices): pending
+- Round 3 on `b41bf3e`: 3 fixed · 0 not fixed · 0 regressed · new Must 0 · Nice 1 (curly apostrophe, README:161, left as is) · **Push gate: open**
 - Optional second review (owner's own account): not run (never a gate step)
 
 ## Pre-merge gate (head SHA 7049baf, `--push` mode)
