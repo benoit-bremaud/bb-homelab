@@ -74,7 +74,8 @@ leurs totaux.
    - Linters : shellcheck, yamllint, hadolint, Biome ou ruff selon le
      dépôt, `docker compose config -q` par service (valeurs factices
      générées par la recette pour les variables requises et les
-     `env_file`), ansible-lint.
+     `env_file`, dans une copie temporaire, sans jamais écrire ni
+     écraser un `.env` existant), ansible-lint.
    - Documentation : markdownlint-cli2, `lychee --offline`, typos.
    - Conventions : commitlint, nom de branche.
    - Workflows : actionlint, zizmor.
@@ -132,9 +133,9 @@ leurs totaux.
    | C. Docker de l'hôte du ProBook | 320 |
 
    Le choix initial (ProBook dédié, puis Lenovo, 395) supposait un
-   ProBook libre. L'audit du 2026-12-18 (consigné dans #288) montre qu'il sert déjà le
-   modèle de langage de l'assistant vocal appelé par Home Assistant,
-   avec 8 Go de RAM : il n'est pas dédié. Le runner attend donc
+   ProBook libre. L'audit du 2026-12-18 (consigné dans #288) montre
+   qu'il sert déjà le modèle de langage de l'assistant vocal appelé par
+   Home Assistant, avec 8 Go de RAM : il n'est pas dédié. Le runner attend donc
    l'installation de Proxmox sur le Lenovo.
 
    « L'hôte de la forge » désigne le système qui exécute Forgejo, pas
