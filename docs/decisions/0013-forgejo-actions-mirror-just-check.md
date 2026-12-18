@@ -290,3 +290,5 @@ leurs totaux.
 - [ADR 0014](0014-forgejo-role-against-github.md) — rôle de Forgejo
   face à GitHub
 - benoit-bremaud/agents-skills#564 — règle du 2026-11-22
+- benoit-bremaud/agents-skills#670 — extension de la règle à
+  `just weekly`
