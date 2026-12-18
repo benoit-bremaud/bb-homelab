@@ -1,0 +1,84 @@
+[Unit]
+Description=Claude Code self-hosted environment runner (ADR 0015)
+Documentation=https://code.claude.com/docs/en/self-hosted-environments.md
+Wants=network-online.target tinyproxy.service
+# Without the loopback filter, every local service would be open.
+Requires=claude-runner-firewall.service
+After=network-online.target tinyproxy.service claude-runner-firewall.service
+
+[Service]
+Type=simple
+User=claude-runner
+Group=claude-runner
+WorkingDirectory=/srv/claude-runner
+Environment=HOME=/srv/claude-runner
+# The only way out: tinyproxy on loopback (domain allowlist, CONNECT 443).
+Environment=HTTPS_PROXY=http://127.0.0.1:8888
+Environment=HTTP_PROXY=http://127.0.0.1:8888
+Environment=NO_PROXY=localhost,127.0.0.1
+# Artifacts would need *.frame.claudeusercontent.com, kept off the allowlist.
+Environment=CLAUDE_CODE_DISABLE_ARTIFACT=1
+Environment=DISABLE_AUTOUPDATER=1
+# LOCK_TO_ACCOUNT=<owner account>: kept out of git.
+EnvironmentFile=/etc/claude/runner.env
+# The key stays root-only on disk; systemd hands a copy to this unit only.
+LoadCredential=environment-secret:/etc/claude/environment-secret
+# Refuse to start with an empty account lock.
+ExecStartPre=/bin/sh -c 'test -n "$LOCK_TO_ACCOUNT"'
+ExecStart=/usr/local/bin/claude self-hosted-runner \
+  --environment-secret-file %d/environment-secret \
+  --base-dir /srv/claude-runner/work \
+  --capacity 1 \
+  --confine-repo-settings enforce \
+  --use-anthropic-git-proxy \
+  --health-host 127.0.0.1 \
+  --health-port 8089 \
+  --lock-to-account ${LOCK_TO_ACCOUNT} \
+  --kill-session-after-min 720
+Restart=always
+RestartSec=30s
+# The runner logs its own shutdown budget (about 80 s) at startup.
+KillMode=control-group
+TimeoutStopSec=90
+
+# Resources: one session at a time, never swap. 2 GiB instead of the
+# documented 4 GiB: the Pi has about 2.2 GiB free (ADR 0015).
+MemoryHigh=1536M
+MemoryMax=2G
+# A memory kill ends the offending process only, not the whole runner.
+OOMPolicy=continue
+MemorySwapMax=0
+TasksMax=512
+CPUQuota=300%
+
+# Egress: kernel-side, for the runner and every session it spawns.
+# localhost is narrowed to tinyproxy by claude-runner-firewall.service.
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+# Filesystem: the rest of the host is read-only or hidden.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/srv/claude-runner
+TemporaryFileSystem=/srv:ro
+BindPaths=/srv/claude-runner
+InaccessiblePaths=-/mnt -/run/docker.sock -/run/containerd -/var/lib/docker -/var/lib/containerd -/run/tailscale -/var/lib/tailscale -/etc/claude -/etc/claude-runner
+ProtectProc=invisible
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
