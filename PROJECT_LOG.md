@@ -2545,3 +2545,36 @@ was done and why, by date.
   (identical to its 2026-12-14 backup), stack stopped again, volumes
   untouched; still retired.
 - **Refs**: #335, #255, PR #330
+
+## 2026-12-18
+
+### ADR 0013: Forgejo Actions as a mirror of the just recipes (#280)
+
+- **What**: ADR 0013 supersedes ADR 0011 decision 5 for repositories
+  that adopt the CI mirror. One `just` recipe per trigger: `just check`
+  on pull requests (blocking), `just weekly` for drift (alerts only);
+  no check lives only in YAML. `just nightly` stays local.
+- **Owner decisions (MCDA)**: pull request checks = base plus security
+  (445); docs = base plus structure (415); weekly run = drift only
+  (400); alert = Pi timer, Forgejo API, Uptime Kuma, Telegram (440);
+  one recipe per trigger (410); runner egress = tailnet tag, ACL to the
+  Pi on 443, Caddy refusing the runner IP on every site except the
+  forge (430); engine = Docker inside the runner VM (410).
+- **Runner host**: a Proxmox VM on the Lenovo ST50 V2 (405). The HP
+  ProBook interim phase is dropped: an audit showed it already serves
+  the home voice assistant's language model with 8 GB of RAM, so it is
+  not dedicated (details in #288). "Forge host" means the system
+  running Forgejo; on a shared hypervisor the runner keeps its own VM
+  on an isolated bridge (415).
+- **automated review (Must Have)**: weekly drift was outside
+  `just check`; runner egress reached every Caddy site; compose comment
+  pointed to the wrong ADR; `just nightly` collided with the local L3
+  tier, hence `just weekly`.
+- **automated review (Should Have)**: ADR 0011 status line, compose
+  check with generated dummy values that never overwrite a real `.env`,
+  scored alternatives, no wildcard tailnet rule on the runner tag,
+  registry read with the job token listed as untested.
+- **Issues**: #280, #288 and #289 rewritten around the Lenovo VM;
+  global rule update filed as benoit-bremaud/agents-skills#670.
+- **Merge**: owner waiver, no `just gate` in this repository yet (#171).
+- **Refs**: #280, PR #342, #262, #272, #288, #289, #171
