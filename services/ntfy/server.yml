@@ -1,6 +1,6 @@
 # ntfy server configuration (issue #338). Mounted read-only at
 # /etc/ntfy/server.yml. No secret here: users, ACL and tokens live in
-# auth-file and are created from the CLI (README, Users and tokens).
+# auth-file and are created from the CLI (README, « Comptes, sujets et jetons »).
 
 # URL the phone subscribes to (MagicDNS name of the Pi, tailnet only).
 base-url: "http://bb-homelab:2586"
@@ -11,6 +11,8 @@ auth-file: "/var/lib/ntfy/user.db"
 auth-default-access: "deny-all"
 enable-signup: false
 enable-login: true
+# The web app asks for a login before showing anything.
+require-login: true
 
 # Messages are kept 7 days so the phone catches up after being offline.
 cache-file: "/var/lib/ntfy/cache.db"

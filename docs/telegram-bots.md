@@ -6,11 +6,13 @@ décision prise à son sujet (issue #227).
 
 ## Remplacement par ntfy
 
-Les notifications du homelab passent à ntfy, auto-hébergé sur le Pi
-([services/ntfy](../services/ntfy/README.md), #338). Chaque émetteur
-migre par sa propre issue ; un bot n'est supprimé qu'une fois sa
-migration confirmée par le propriétaire. Healthchecks.io et les
-applications hébergées hors du tailnet ne peuvent pas joindre ntfy.
+Les notifications du homelab passeront à ntfy, auto-hébergé sur le Pi
+([services/ntfy](../services/ntfy/README.md), [ADR 0015](decisions/0015-ntfy-alert-channel.md), #338),
+émetteur par émetteur, chacun par sa propre issue ; un bot n'est
+supprimé qu'une fois sa migration confirmée par le propriétaire.
+Healthchecks.io et les applications hébergées hors du tailnet ne
+peuvent pas joindre ntfy. `@bb_infra_alerts_bot` reste le canal externe :
+alerte « Pi injoignable » et surveillance de ntfy lui-même.
 
 ## Règles
 

@@ -241,7 +241,8 @@ penpot.bb-homelab.local {
 
 # ---- ntfy ----
 # ntfy.bb-homelab.local → ntfy push notifications (#338) on its own proxy
-# network: web app and publishing from the PC. The Android app cannot
+# network: web app (read, account `benoit`) from the PC and the Kuma
+# probe. Publishing uses the `notifier` token. The Android app cannot
 # resolve this name nor trust the internal CA: it subscribes through the
 # direct port instead (http://bb-homelab:2586, published by services/ntfy/).
 # Caddy upgrades the WebSocket subscriptions automatically.

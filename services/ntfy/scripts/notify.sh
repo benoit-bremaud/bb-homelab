@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # notify — send a push notification through the self-hosted ntfy server
-# (issue #338). Replaces the Telegram calls.
+# (issue #338). Installed as `notify` by a symlink (README, step 5).
 #
 # Usage:
 #   notify [-t title] [-p priority] [-T tags] <topic> <message>
@@ -18,7 +18,11 @@
 #   NTFY_TOKEN_FILE  access token file, default
 #                    ~/.config/bb-homelab/ntfy-token (mode 600)
 #
-# The token goes to curl on stdin, so it never shows in `ps`.
+# The token goes to curl on stdin, so it never shows in `ps`. A message
+# over 4000 bytes is cut: ntfy refuses bodies over 4096 bytes when
+# attachments are off.
+#
+# Exit: 0 sent, 1 publish failed, 2 bad input or token file.
 
 set -eu
 
@@ -55,12 +59,21 @@ case "${priority}" in
   *) die "invalid priority: '${priority}'" ;;
 esac
 
+# Keep the first 4000 bytes; iconv -c drops a UTF-8 character cut in
+# half, which ntfy would otherwise refuse (400).
+if [ "$(printf '%s' "${message}" | wc -c)" -gt 4000 ]; then
+  message="$(printf '%s' "${message}" | head -c 4000 | iconv -c -f UTF-8 -t UTF-8 2>/dev/null || true)"
+fi
+
 url="${NTFY_URL:-http://127.0.0.1:2586}"
 token_file="${NTFY_TOKEN_FILE:-${HOME}/.config/bb-homelab/ntfy-token}"
 [ -r "${token_file}" ] || die "token file not readable: ${token_file}"
 token="$(tr -d ' \r\n' < "${token_file}")"
+# Letters, digits and _ only: a quote or backslash would change the curl
+# config line below.
 case "${token}" in
-  tk_*) ;;
+  *[!A-Za-z0-9_]*) die "token file does not hold an ntfy access token (tk_...)" ;;
+  tk_?*) ;;
   *) die "token file does not hold an ntfy access token (tk_...)" ;;
 esac
 

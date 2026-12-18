@@ -29,7 +29,7 @@ need to be reachable from the internet (e.g. the impropedia widget).
 ## Exposition réelle par port (#139)
 
 Les ports publiés par Docker contournent UFW (ADR 0007) : seule leur
-adresse de liaison décide qui les joint. Relevé du 2026-11-02, mis à jour le 2026-11-22 pour le port 2222.
+adresse de liaison décide qui les joint. Relevé du 2026-11-02, mis à jour le 2026-11-22 pour le port 2222 et le 2026-12-18 pour le port 2586.
 
 | Port | Service | Liaison | Joignable depuis |
 |---|---|---|---|
@@ -38,6 +38,7 @@ adresse de liaison décide qui les joint. Relevé du 2026-11-02, mis à jour le 
 | 8096/tcp | Jellyfin | `127.0.0.1` + IP tailnet | Pi + tailnet |
 | 2283/tcp | Immich | `127.0.0.1` + IP tailnet | Pi + tailnet (app mobile, ADR 0010) |
 | 2222/tcp | Forgejo, git en SSH (déployé le 2026-11-21, #260) | IP tailnet | PC de développement seul (politique tailnet, #268 ; ADR 0011) |
+| 2586/tcp | ntfy (#338) | `127.0.0.1` + IP tailnet | Pi + tailnet (application Android, ADR 0015) |
 | 5678/tcp | n8n | `127.0.0.1` | Pi (Internet via le tunnel cloudflared nommé, `n8n.benoitbremaud.fr`, #143) |
 | 8123/tcp | Home Assistant (hôte) | toutes | tailnet, Nest Mini (UFW, #162) |
 | 1883/tcp | Mosquitto (dépôt `home-assistant`) | toutes | LAN + tailnet, voulu pour les ESP32 |

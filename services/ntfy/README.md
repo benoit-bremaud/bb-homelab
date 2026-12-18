@@ -2,7 +2,8 @@
 
 ntfy, le serveur de notifications push auto-hébergé du homelab : les
 scripts publient sur un sujet, le téléphone Android reçoit la
-notification sans Firebase. Remplace Telegram (issue #338).
+notification sans Firebase. Remplacera Telegram, émetteur par émetteur
+([ADR 0015](../../docs/decisions/0015-ntfy-alert-channel.md), issue #338).
 
 ## Stack
 
@@ -26,31 +27,33 @@ notification sans Firebase. Remplace Telegram (issue #338).
     WireGuard. Ne jamais lier le port à `0.0.0.0` : Docker contourne UFW ;
   - web sur le PC : `https://ntfy.bb-homelab.local`, via Caddy sur
     `bb-homelab-proxy-ntfy` (ADR 0009).
-- Instance fermée : `auth-default-access: deny-all`, pas d'inscription,
-  pas de pièces jointes. Rien ne se lit ni ne se publie sans compte.
+- Instance fermée : `auth-default-access: deny-all`, connexion exigée
+  pour l'interface web, pas d'inscription, pas de pièces jointes. Rien ne
+  se lit ni ne se publie sans compte.
 
 Pourquoi un port direct pour le téléphone : Android ne résout pas
 `*.bb-homelab.local` et ne fait pas confiance à la CA interne de Caddy.
-Immich et Jellyfin passent déjà par ce chemin (décision MCDA de #338 :
-port tailnet 450/500, Caddy avec CA sur Android 350, Tailscale Serve 330).
+Immich suit le même chemin (ADR 0010). Décision et matrices :
+[ADR 0015](../../docs/decisions/0015-ntfy-alert-channel.md).
 
 ## Comptes, sujets et jetons
 
 | Compte | Rôle | Droits | Usage |
 | --- | --- | --- | --- |
 | `benoit` | `user` | lecture sur `homelab-*` | application Android, web sur le PC |
-| `notifier` | `user` | écriture seule sur `homelab-*` | scripts, via un jeton |
+| `notifier` | `user` | écriture seule sur `homelab-*` | scripts et Uptime Kuma, via un jeton |
 
 | Sujet | Contenu |
 | --- | --- |
-| `homelab-alerts` | alertes d'infrastructure (remplace `@bb_infra_alerts_bot`) |
+| `homelab-alerts` | alertes d'infrastructure (remplacera `@bb_infra_alerts_bot`) |
 | `homelab-test` | essais |
 
 Jeton de `notifier` : label `pub-bb-homelab-notify-2026`, expiration à
-365 jours. Il vit dans le gestionnaire de mots de passe (entrée
-« ntfy notifier token ») et dans `~/.config/bb-homelab/ntfy-token`
-(mode 600) sur chaque machine qui publie. Les mots de passe de `benoit`
-et `notifier` vivent dans le gestionnaire seulement.
+365 jours (2027-12-18, rotation suivie par #340). Il vit dans le
+gestionnaire de mots de passe (entrée « ntfy notifier token ») et dans
+`~/.config/bb-homelab/ntfy-token` (mode 600) sur chaque machine qui
+publie. Les mots de passe de `benoit` et `notifier` vivent dans le
+gestionnaire seulement.
 
 ## Installation sur le Pi (une fois)
 
@@ -89,15 +92,31 @@ et `notifier` vivent dans le gestionnaire seulement.
    (umask 077; cat > ~/.config/bb-homelab/ntfy-token)
    ```
 
-5. Installer le script `notify` :
+5. Installer le script sous le nom `notify` :
 
    ```bash
-   mkdir -p ~/.local/bin && ln -sf ~/bb-homelab/services/ntfy/scripts/notify ~/.local/bin/notify
+   mkdir -p ~/.local/bin && ln -sf ~/bb-homelab/services/ntfy/scripts/notify.sh ~/.local/bin/notify
    ```
 
+   `~/.local/bin` n'est pas dans le `PATH` de cron : une tâche cron
+   appelle `/home/benoit/.local/bin/notify`.
+
 6. Dans Uptime Kuma : un moniteur HTTP `ntfy` sur
-   `https://ntfy.bb-homelab.local/v1/health`, et le moniteur Push
+   `https://ntfy.bb-homelab.local/v1/health` (deux essais, ADR 0009),
+   notifié par Telegram et jamais par ntfy lui-même : un ntfy en panne ne
+   peut pas annoncer sa propre panne (ADR 0015). Puis le moniteur Push
    `backup-ntfy` (voir [Sauvegarde](#sauvegarde)).
+
+## PC
+
+Ajouter à `/etc/hosts` :
+
+```text
+100.121.134.61  ntfy.bb-homelab.local
+```
+
+La CA interne de Caddy doit être de confiance, comme pour les autres
+sites ([README Caddy](../caddy/README.md)). Se connecter avec `benoit`.
 
 ## Téléphone Android
 
@@ -111,7 +130,10 @@ et `notifier` vivent dans le gestionnaire seulement.
 5. Retirer l'application des optimisations de batterie d'Android, sinon
    la connexion est coupée en veille.
 
-Tailscale doit rester connecté sur le téléphone.
+Tailscale doit rester connecté sur le téléphone. Si l'abonnement reste
+en erreur, ouvrir `http://bb-homelab:2586/v1/health` dans le navigateur
+du téléphone : un échec vient de la politique d'accès du tailnet, qui
+doit laisser le téléphone joindre le port 2586 du Pi.
 
 ## Publier
 
@@ -122,20 +144,24 @@ notify -t "Sauvegarde" -p high -T warning homelab-alerts "La sauvegarde n8n a é
 
 Depuis un autre appareil du tailnet :
 `NTFY_URL=http://bb-homelab:2586 notify …`. Le jeton passe à `curl` par
-l'entrée standard, jamais dans `ps`. Tests du script :
-`sh services/ntfy/scripts/test-notify.sh`.
+l'entrée standard, jamais dans `ps`. Un message de plus de 4000 octets
+est coupé (ntfy refuse plus de 4096 octets sans pièces jointes). Tests
+du script : `sh services/ntfy/scripts/test-notify.sh`.
 
-Sans le script, avec `curl` :
+Sans le script, avec `curl` (le jeton passe aussi par l'entrée
+standard) :
 
 ```bash
-curl -H "Authorization: Bearer $(cat ~/.config/bb-homelab/ntfy-token)" -d "message" http://127.0.0.1:2586/homelab-test
+printf 'header = "Authorization: Bearer %s"\n' "$(cat ~/.config/bb-homelab/ntfy-token)" \
+  | curl -fsS -K - -d "message" http://127.0.0.1:2586/homelab-test
 ```
 
 ## Rotation du jeton
 
-Avant l'expiration (rappel : 2027-12) ou après une fuite : créer le
-nouveau jeton (étape 4), le copier sur chaque machine qui publie,
-vérifier avec `notify`, puis révoquer l'ancien :
+Avant l'expiration (2027-12-18, #340) ou après une fuite : créer le
+nouveau jeton (étape 4), le copier sur chaque machine qui publie et dans
+la notification ntfy d'Uptime Kuma, vérifier avec `notify`, puis
+révoquer l'ancien :
 
 ```bash
 docker exec bb-homelab-ntfy ntfy token list notifier

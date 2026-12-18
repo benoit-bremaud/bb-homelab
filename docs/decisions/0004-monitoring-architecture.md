@@ -1,6 +1,7 @@
 # ADR 0004 — Monitoring architecture: layered active + passive, single fault-only alert channel
 
-- **Status**: Accepted
+- **Status**: Accepted — the "single alert channel" decision is superseded
+  by [ADR 0015](0015-ntfy-alert-channel.md) for tailnet emitters (ntfy)
 - **Date**: 2026-05-23
 
 ## Context

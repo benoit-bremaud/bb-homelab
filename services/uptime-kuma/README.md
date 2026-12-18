@@ -78,6 +78,8 @@ redémarrer les conteneurs qui en gardent une copie (ex.
    - Immich : `https://immich.bb-homelab.local/api/server/ping` (une fois Immich déployé, ADR 0010)
    - Forgejo : `https://git.bb-homelab.local/api/healthz` (moniteur `Forgejo`, ADR 0011)
    - Penpot : `https://penpot.bb-homelab.local/readyz` (moniteur `Penpot`, #255)
+   - ntfy : `https://ntfy.bb-homelab.local/v1/health` (moniteur `ntfy`, #338),
+     notifié par Telegram et jamais par ntfy (ADR 0015)
 3. Brancher le canal de notification Telegram (token bot + chat ID
    depuis le gestionnaire de mots de passe). Le bot utilisé est
    `@bb_infra_alerts_bot`, voir [Bots Telegram](../../docs/telegram-bots.md).

@@ -50,7 +50,7 @@ des journaux montre qu'aucun usage LAN n'existe, donc A tient.
   peut plus joindre Jellyfin ; il faudrait alors ajouter son accès par
   l'option B. Si l'IP tailnet du Pi change (nœud recréé), chaque
   compose qui la porte est à mettre à jour (Caddy, Jellyfin, Immich,
-  Forgejo) : Docker écoute alors sur une adresse morte sans erreur, et
+  Forgejo, ntfy) : Docker écoute alors sur une adresse morte sans erreur, et
   les sondes Kuma, qui passent par `127.0.0.1`, ne le voient pas.
   Reprise : nouvelle IP dans ces compose, puis `docker compose up -d`.
 - `ip_nonlocal_bind` vaut pour tout l'hôte (IPv4 seulement) : tout

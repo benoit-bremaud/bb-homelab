@@ -9,7 +9,7 @@ services:
     restart: unless-stopped
     command: ["serve"]
     # Same uid:gid as the host `benoit`, so backups and restores keep one
-    # owner. /mnt/appdata/ntfy must belong to it (README, Install).
+    # owner. /mnt/appdata/ntfy must belong to it (README, « Installation sur le Pi »).
     user: "${NTFY_UID:-1000}:${NTFY_GID:-1000}"
     # Reaps child processes; needed by the wget healthcheck (upstream doc).
     init: true
@@ -49,7 +49,7 @@ services:
           create_host_path: false
     healthcheck:
       # Upstream healthcheck: busybox wget ships in the image.
-      test: ["CMD-SHELL", "wget -q --tries=1 http://localhost:2586/v1/health -O - | grep -Eo '\"healthy\"\\s*:\\s*true' || exit 1"]
+      test: ["CMD-SHELL", "wget -q --tries=1 http://127.0.0.1:2586/v1/health -O - | grep -Eo '\"healthy\"\\s*:\\s*true' || exit 1"]
       interval: 60s
       timeout: 10s
       retries: 3

@@ -24,3 +24,4 @@ decision is reversed, write a new ADR that supersedes the previous one.
 - [0012 — Named Cloudflare tunnel for n8n](0012-n8n-named-cloudflare-tunnel.md)
 - 0013 — reserved (#280, in progress)
 - [0014 — Role of Forgejo against GitHub](0014-forgejo-role-against-github.md)
+- [0015 — Self-hosted ntfy as the alert channel](0015-ntfy-alert-channel.md) (supersedes the alert-channel decision of 0004)
