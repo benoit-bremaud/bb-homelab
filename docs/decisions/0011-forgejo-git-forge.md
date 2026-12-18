@@ -86,6 +86,10 @@ ces sous-décisions (matrices MCDA validées par le propriétaire le
 5. **Pas de runner Forgejo Actions.** Les contrôles restent locaux
    (règle du propriétaire du 2026-11-07).
 
+   > **Remplacée le 2026-12-18** par
+   > l'[ADR 0013](0013-forgejo-actions-mirror-just-check.md) pour les
+   > dépôts qui adoptent le miroir de `just check`.
+
 Le rôle de Forgejo face à GitHub (miroir, forge principale ou
 remplacement) n'est pas tranché ici : il le sera une fois l'instance en
 service, dans un nouvel ADR.
