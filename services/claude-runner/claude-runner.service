@@ -41,9 +41,10 @@ RestartSec=30s
 KillMode=control-group
 TimeoutStopSec=90
 
-# Resources: one 4 GiB session at a time, never swap.
-MemoryHigh=3584M
-MemoryMax=4G
+# Resources: one session at a time, never swap. 2 GiB instead of the
+# documented 4 GiB: the Pi has about 2.2 GiB free (ADR 0015).
+MemoryHigh=1536M
+MemoryMax=2G
 MemorySwapMax=0
 TasksMax=512
 CPUQuota=300%

@@ -61,7 +61,8 @@ Préconditions :
   le gestionnaire de mots de passe.
 - Compte GitHub connecté à claude.ai (le proxy git utilise son jeton
   OAuth).
-- `free -h` : au moins 4 Gio disponibles (`MemoryMax=4G`).
+- `free -h` : au moins 2 Gio disponibles (`MemoryMax=2G`, au lieu des
+  4 Gio de la documentation : les gros builds peuvent échouer).
 
 Toutes les commandes se lancent sur le Pi, depuis `~/bb-homelab` à jour
 sur `main`.

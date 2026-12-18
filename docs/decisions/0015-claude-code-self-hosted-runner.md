@@ -145,7 +145,10 @@ Contraintes fixées par le propriétaire :
   décision séparée.
 - La documentation recommande un conteneur éphémère par session ; ici
   le répertoire de travail persiste entre sessions.
-- Un Pi 5 ne porte qu'une session à la fois (`--capacity 1`).
+- Un Pi 5 ne porte qu'une session à la fois (`--capacity 1`), plafonnée
+  à 2 Gio au lieu des 4 Gio de la documentation : le 2026-12-18, le Pi
+  n'avait que 2,2 Gio disponibles. Les tâches légères passent ; un gros
+  build peut être tué par le plafond, qui protège les autres services.
 - Les sessions partagent l'UID du runner : elles peuvent lire la copie
   de la clé d'environnement que systemd remet au service. Le filtre de
   sortie ne l'empêche pas de sortir : voir le point suivant.
