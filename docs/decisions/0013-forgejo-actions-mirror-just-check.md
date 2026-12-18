@@ -1,4 +1,4 @@
-# ADR 0013 — Forgejo Actions comme miroir de `just check`
+# ADR 0013 — Forgejo Actions comme miroir des recettes `just`
 
 - **Status**: Accepted
 - **Date**: 2026-12-18
@@ -27,11 +27,18 @@ leurs totaux.
 
 1. **Une recette `just` par déclencheur, rien d'autre.** Un job lance
    `mise install` puis une seule recette : `mise x -- just check` en
-   pull request, `mise x -- just nightly` pour le run hebdomadaire.
+   pull request, `mise x -- just weekly` pour le run hebdomadaire.
    Aucun contrôle n'existe seulement dans le YAML : on modifie la
-   recette, pas le workflow. Un run rouge bloque la fusion ; un run vert
-   ne l'autorise jamais à lui seul. La porte locale (`just gate`) reste
-   la source de vérité.
+   recette, pas le workflow. Un run rouge en pull request bloque la
+   fusion ; le run hebdomadaire alerte sans bloquer. Un run vert
+   n'autorise jamais la fusion à lui seul. La porte locale (`just gate`)
+   reste la source de vérité.
+
+   `just weekly` ne contient que la dérive de la décision 5. Elle se
+   distingue de `just nightly`, qui regroupe localement des contrôles
+   plus lourds (tests de mutation, scans dynamiques) que le runner ne
+   doit pas lancer. Cet ADR élargit ainsi la règle du 2026-11-22, qui
+   ne prévoyait que `just check`.
 
    | Option | Total /500 |
    | --- | --- |
@@ -65,8 +72,9 @@ leurs totaux.
    - Secrets : gitleaks, garde contre les fichiers `.env`, les clés et
      les gros fichiers.
    - Linters : shellcheck, yamllint, hadolint, Biome ou ruff selon le
-     dépôt, `docker compose --env-file .env.example config -q` par
-     service, ansible-lint.
+     dépôt, `docker compose config -q` par service (valeurs factices
+     générées par la recette pour les variables requises et les
+     `env_file`), ansible-lint.
    - Documentation : markdownlint-cli2, `lychee --offline`, typos.
    - Conventions : commitlint, nom de branche.
    - Workflows : actionlint, zizmor.
@@ -90,7 +98,7 @@ leurs totaux.
 
    Deux contrôles scriptés s'ajoutent au socle : un README par service,
    et le format des ADR. L'orthographe française (cspell) tourne chaque
-   semaine dans `just nightly`, sans bloquer.
+   semaine dans `just weekly`, sans bloquer.
 
 5. **Run hebdomadaire : la dérive seule, non bloquant.**
 
@@ -100,7 +108,7 @@ leurs totaux.
    | B. Dérive et hygiène | 390 |
    | C. Analyses lourdes | 335 |
 
-   La recette `just nightly` regroupe : liens externes (lychee en
+   La recette `just weekly` regroupe : liens externes (lychee en
    ligne), nouvelles vulnérabilités (osv-scanner, Trivy sur les images
    publiées, en plus de `just gate`), cspell français.
 
@@ -124,7 +132,7 @@ leurs totaux.
    | C. Docker de l'hôte du ProBook | 320 |
 
    Le choix initial (ProBook dédié, puis Lenovo, 395) supposait un
-   ProBook libre. L'audit du 2026-12-18 montre qu'il sert déjà le
+   ProBook libre. L'audit du 2026-12-18 (consigné dans #288) montre qu'il sert déjà le
    modèle de langage de l'assistant vocal appelé par Home Assistant,
    avec 8 Go de RAM : il n'est pas dédié. Le runner attend donc
    l'installation de Proxmox sur le Lenovo.
@@ -140,15 +148,20 @@ leurs totaux.
    | **A. VM dédiée, bridge isolé** | **415** |
    | B. Machine physique à demeure | 355 |
    | C. Conteneur LXC non privilégié | 350 |
+   | D. Forgejo reste sur le Pi | 320 |
 
    Sortie réseau : Internet et la forge seule, aucune autre route vers
    le LAN, la base ou les volumes de Forgejo. Le port 443 du Pi sert
    tous les sites par Caddy, d'où trois verrous :
    - la VM rejoint le tailnet comme nœud tagué ;
-   - la politique du tailnet n'autorise ce tag que vers le Pi, port 443 ;
+   - la politique du tailnet n'autorise ce tag que vers le Pi, port 443,
+     et aucune règle `*` ne couvre ce tag ;
    - Caddy refuse l'IP tailnet du runner sur tous les sites sauf
      `git.bb-homelab.local`, dans le bloc `tailnet_only` pour que chaque
      nouveau site en hérite.
+
+   Quand Forgejo migrera sur le Lenovo, ces verrous suivront la forge
+   (même tag, même exception Caddy ou son équivalent).
 
    | Option | Total /500 |
    | --- | --- |
@@ -194,7 +207,7 @@ leurs totaux.
   de Proxmox sur le Lenovo.
 - Une VM de plus à maintenir, avec son playbook et ses mises à jour.
 - Prérequis par dépôt : un `justfile` et un `mise.toml` à la racine
-  (#171 pour ce dépôt, à étendre aux recettes `check` et `nightly`).
+  (#171 pour ce dépôt, à étendre aux recettes `check` et `weekly`).
 - Le bloc `tailnet_only` de Caddy porte une exception de plus, l'IP
   tailnet du runner : à mettre à jour si la VM change d'IP.
 - Les workflows hérités sous `.github/workflows/` seraient mis en file
@@ -206,7 +219,9 @@ leurs totaux.
   Points non testés, à vérifier au premier run : prise en compte de
   `permissions` et de `continue-on-error` au niveau du job,
   `upload-artifact@v4`, sortie SARIF, zizmor sur `.forgejo/workflows/`,
-  référence extraite par `checkout` sur une pull request.
+  référence extraite par `checkout` sur une pull request, lecture des
+  images du registre Forgejo avec le seul jeton du job (instance qui
+  exige une connexion).
 - Le timer d'alerte ajoute un service au Pi et un jeton du compte bot,
   en lecture seule, nommé et daté.
 - Runner hors service : seul le propriétaire lève la protection de
@@ -248,7 +263,7 @@ leurs totaux.
   alimenter et à maintenir.
 - **Dérive et hygiène (390)** : TruffleHog sans vérification, jscpd,
   code mort ; ajoutables plus tard, dépôt par dépôt, dans
-  `just nightly`.
+  `just nightly` en local.
 - **Analyses lourdes (335)** : tests de mutation, Checkov, Grype et
   Syft ; coût trop élevé pour un seul utilisateur.
 - **Conteneur LXC (350)** : noyau partagé avec l'hôte, option `nesting`
