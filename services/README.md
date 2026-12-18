@@ -8,6 +8,8 @@ The convention: a service's folder must be **runnable in isolation**.
 You should be able to `cd services/<name> && docker compose up -d`
 without depending on anything outside that folder, except shared
 infrastructure (reverse proxy, Tailscale) which is bootstrapped first.
+Exception: `claude-runner/` is a systemd service, installed by its
+README (ADR 0015).
 
 ## Planned services
 

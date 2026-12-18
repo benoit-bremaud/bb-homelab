@@ -39,6 +39,8 @@ Exceptions to that last rule:
   "Copilot reviewer was set as required in PR #53") — these are
   history references, not authorship attributions
 - Filenames like `.codex` (literal artefact name, can't be renamed)
+- A service that deploys an AI tool names that tool in its own docs,
+  ADR, diagram and index rows (Claude Code runner, ADR 0015)
 
 For PROJECT_LOG reviewer attributions, **always** use
 `automated review (X)` form. See

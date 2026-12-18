@@ -25,7 +25,9 @@ flowchart TB
       runner["«artifact» claude self-hosted-runner"]
       session["«artifact» session Claude Code (processus fils)"]
     end
+    nft["«artifact» table nftables inet claude_runner (UID claude-runner : 127.0.0.1:8888 seul)"]
     proxy["«artifact» tinyproxy 127.0.0.1:8888 (CONNECT 443, liste blanche)"]
+    local["«artifact» services en boucle locale (n8n :5678, HA, Caddy…)"]
     work["«artifact» /srv/claude-runner/work (clones, état des sessions)"]
     secret["«artifact» /etc/claude/environment-secret (root 0600)"]
     cron["«artifact» cron de surveillance"]
@@ -44,6 +46,8 @@ flowchart TB
   secret -.->|"LoadCredential"| runner
   cron -->|"GET 127.0.0.1:8089/healthz"| runner
   session -.-x|"refusé"| appdata
+  session -.-x|"refusé par nft"| local
+  nft -.->|"filtre"| unit
 ```
 
 ## Notes
@@ -51,8 +55,9 @@ flowchart TB
 - **Sens des flux** : tout part du Pi. Anthropic ne se connecte jamais
   au réseau local.
 - **Sorties** : `IPAddressDeny=any` sauf `localhost` s'applique dans le
-  noyau à tout le groupe de contrôle de l'unité ; tinyproxy est le seul
-  chemin vers l'extérieur.
+  noyau à tout le groupe de contrôle de l'unité ; la table nftables
+  réduit la boucle locale au port 8888 ; tinyproxy est le seul chemin
+  vers l'extérieur.
 - **git** : le proxy git d'Anthropic transporte le trafic github.com ;
   aucun jeton git sur le Pi. Forgejo n'est pas joignable.
 - **Surveillance** : Uptime Kuma (Docker) ne joint pas `127.0.0.1` de

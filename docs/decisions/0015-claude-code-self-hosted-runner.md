@@ -36,7 +36,7 @@ Contraintes fixées par le propriétaire :
 - le runner ne lit aucun secret des autres services (Forgejo, n8n,
   Penpot, Vaultwarden…) ;
 - les sorties réseau se limitent à `api.anthropic.com:443` et aux hôtes
-  git ;
+  git (avec le proxy git retenu au point 3, `api.anthropic.com` seul) ;
 - aucun dépôt employeur (`~/Documents/01_work`) sur ce runner sans
   l'accord de l'employeur.
 
@@ -56,8 +56,9 @@ Contraintes fixées par le propriétaire :
 
    L'unité applique `ProtectSystem=strict`, `ProtectHome=yes`,
    `PrivateTmp=yes`, `NoNewPrivileges=yes`, `ReadWritePaths` limité à
-   `/srv/claude-runner`, `InaccessiblePaths` sur `/mnt`, `/srv` hors
-   runner et le socket Docker, `MemoryMax`, `TasksMax`,
+   `/srv/claude-runner` (le reste de `/srv` masqué par un tmpfs),
+   `InaccessiblePaths` sur `/mnt`, `/etc/claude`, Docker, containerd et
+   Tailscale, `ProtectProc=invisible`, `MemoryMax`, `TasksMax`,
    `KillMode=control-group` et `TimeoutStopSec=90`. L'utilisateur
    n'appartient ni au groupe `docker` ni à `sudo`.
 
@@ -72,7 +73,7 @@ Contraintes fixées par le propriétaire :
    | **Total /500** | **415** | **280** | **300** |
 
    Sensibilité : E1 reste en tête tant que l'application pèse au moins
-   15.
+   23.
 
    L'unité du runner porte `IPAddressDeny=any` et
    `IPAddressAllow=localhost` : le noyau bloque toute sortie directe du
@@ -80,6 +81,12 @@ Contraintes fixées par le propriétaire :
    l'extérieur est tinyproxy sur `127.0.0.1:8888`, en tunnel `CONNECT`
    vers le port 443 seulement, avec une liste blanche réduite à
    `api.anthropic.com`.
+
+   `localhost` ouvre toute la boucle locale (n8n, Home Assistant,
+   Caddy…) : une table nftables propre (`inet claude_runner`) limite
+   l'UID `claude-runner` au port 8888 de `127.0.0.1`, et le runner ne
+   démarre pas sans elle. Cette règle vise un port local fixe, pas un
+   jeu d'IP publiques : l'objection faite à E2 ne s'applique pas.
 
 3. **Accès git : proxy git d'Anthropic** (`--use-anthropic-git-proxy`,
    option G1).
@@ -92,8 +99,8 @@ Contraintes fixées par le propriétaire :
    | Accord avec le filtre de sortie (15) | 5 | 4 | 2 |
    | **Total /500** | **425** | **355** | **275** |
 
-   Sensibilité : G2 ne passe devant que si la portée pèse plus du double
-   de l'exposition.
+   Sensibilité : G2 ne passe devant que si la portée pèse environ 1,9
+   fois l'exposition.
 
    git passe en WebSocket vers `api.anthropic.com` avec le jeton OAuth
    GitHub qu'Anthropic détient pour le propriétaire : aucun jeton git
@@ -142,6 +149,14 @@ Contraintes fixées par le propriétaire :
 - Les sessions partagent l'UID du runner : elles peuvent lire la copie
   de la clé d'environnement que systemd remet au service. Le filtre de
   sortie limite son exfiltration à `api.anthropic.com`.
+- Le filtre de sortie n'empêche pas toute fuite : `api.anthropic.com`
+  sert tous les clients (une clé d'API tierce y dépose des données), et
+  le proxy git pousse vers tout dépôt où le jeton OAuth du propriétaire
+  peut écrire, dépôts publics compris.
+- `HOME` (`/srv/claude-runner`) persiste entre sessions : une session
+  peut y laisser `~/.gitconfig` ou `~/.claude.json` (serveurs MCP) pour
+  les suivantes. `~/.claude` appartient à root ; le reste se vérifie à
+  chaque mise à jour.
 - Le proxy git dépend d'Anthropic et du jeton OAuth GitHub du
   propriétaire, dont la portée par session n'est pas documentée.
 

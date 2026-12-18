@@ -1,0 +1,12 @@
+[Unit]
+Description=Loopback filter of the Claude Code runner (ADR 0015)
+Before=claude-runner.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/claude-runner/firewall.nft
+ExecStop=/usr/sbin/nft delete table inet claude_runner
+
+[Install]
+RequiredBy=claude-runner.service

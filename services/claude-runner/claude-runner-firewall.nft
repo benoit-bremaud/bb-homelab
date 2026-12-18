@@ -1,0 +1,17 @@
+#!/usr/sbin/nft -f
+# Loopback filter of the Claude Code runner (ADR 0015).
+# IPAddressAllow=localhost in the unit opens every loopback port (n8n,
+# Home Assistant, Caddy...). This table lets the runner UID reach
+# tinyproxy only. Own table: never flush the ruleset (Docker's rules).
+
+table inet claude_runner
+delete table inet claude_runner
+
+table inet claude_runner {
+  chain output {
+    type filter hook output priority 0; policy accept;
+    meta skuid "claude-runner" ct state established,related accept
+    meta skuid "claude-runner" ip daddr 127.0.0.1 tcp dport 8888 accept
+    meta skuid "claude-runner" counter reject
+  }
+}

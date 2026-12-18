@@ -2,7 +2,9 @@
 Description=Claude Code self-hosted environment runner (ADR 0015)
 Documentation=https://code.claude.com/docs/en/self-hosted-environments.md
 Wants=network-online.target tinyproxy.service
-After=network-online.target tinyproxy.service
+# Without the loopback filter, every local service would be open.
+Requires=claude-runner-firewall.service
+After=network-online.target tinyproxy.service claude-runner-firewall.service
 
 [Service]
 Type=simple
@@ -17,7 +19,7 @@ Environment=NO_PROXY=localhost,127.0.0.1
 # Artifacts would need *.frame.claudeusercontent.com, kept off the allowlist.
 Environment=CLAUDE_CODE_DISABLE_ARTIFACT=1
 Environment=DISABLE_AUTOUPDATER=1
-# SELF_HOSTED_RUNNER_LOCK_TO_ACCOUNT=<owner account>: kept out of git.
+# LOCK_TO_ACCOUNT=<owner account>: kept out of git.
 EnvironmentFile=/etc/claude/runner.env
 # The key stays root-only on disk; systemd hands a copy to this unit only.
 LoadCredential=environment-secret:/etc/claude/environment-secret
@@ -29,6 +31,7 @@ ExecStart=/usr/local/bin/claude self-hosted-runner \
   --use-anthropic-git-proxy \
   --health-host 127.0.0.1 \
   --health-port 8089 \
+  --lock-to-account ${LOCK_TO_ACCOUNT} \
   --kill-session-after-min 720
 Restart=always
 RestartSec=30s
@@ -44,6 +47,7 @@ TasksMax=512
 CPUQuota=300%
 
 # Egress: kernel-side, for the runner and every session it spawns.
+# localhost is narrowed to tinyproxy by claude-runner-firewall.service.
 IPAddressDeny=any
 IPAddressAllow=localhost
 
@@ -53,7 +57,10 @@ ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
 ReadWritePaths=/srv/claude-runner
-InaccessiblePaths=-/mnt -/run/docker.sock -/run/containerd -/var/lib/docker -/etc/claude
+TemporaryFileSystem=/srv:ro
+BindPaths=/srv/claude-runner
+InaccessiblePaths=-/mnt -/run/docker.sock -/run/containerd -/var/lib/docker -/var/lib/containerd -/run/tailscale -/var/lib/tailscale -/etc/claude -/etc/claude-runner
+ProtectProc=invisible
 NoNewPrivileges=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
@@ -64,7 +71,7 @@ ProtectHostname=yes
 RestrictSUIDSGID=yes
 RestrictNamespaces=yes
 LockPersonality=yes
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 CapabilityBoundingSet=
 UMask=0077
 
