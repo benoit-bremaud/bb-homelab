@@ -1,6 +1,6 @@
 # ADR 0011 — Forgejo comme forge git auto-hébergée
 
-- **Status**: Accepted
+- **Status**: Accepted (decision 5 superseded by [ADR 0013](0013-forgejo-actions-mirror-just-check.md) for repositories that adopt the mirror)
 - **Date**: 2026-11-20
 
 ## Context
@@ -85,6 +85,10 @@ ces sous-décisions (matrices MCDA validées par le propriétaire le
 
 5. **Pas de runner Forgejo Actions.** Les contrôles restent locaux
    (règle du propriétaire du 2026-11-07).
+
+   > **Remplacée le 2026-12-18** par
+   > l'[ADR 0013](0013-forgejo-actions-mirror-just-check.md) pour les
+   > dépôts qui adoptent le miroir des recettes `just`.
 
 Le rôle de Forgejo face à GitHub (miroir, forge principale ou
 remplacement) n'est pas tranché ici : il le sera une fois l'instance en
