@@ -227,5 +227,6 @@ nocturne.
   flux ; vérifier `Timeout 3600` dans tinyproxy.
 - `403` dans `journalctl -u tinyproxy` : un domaine manque à la liste
   blanche ; l'ajouter dans `tinyproxy-filter` par PR, jamais en direct.
-- `memory is running out` : la session approche `MemoryMax`.
+- `memory is running out` : la session approche `MemoryMax`. Lenteur
+  au-delà de 1,5 Gio (`MemoryHigh`, sans swap), processus tué à 2 Gio.
 - `claude self-hosted-runner doctor` donne un diagnostic local.

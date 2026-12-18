@@ -45,6 +45,8 @@ TimeoutStopSec=90
 # documented 4 GiB: the Pi has about 2.2 GiB free (ADR 0015).
 MemoryHigh=1536M
 MemoryMax=2G
+# A memory kill ends the offending process only, not the whole runner.
+OOMPolicy=continue
 MemorySwapMax=0
 TasksMax=512
 CPUQuota=300%
