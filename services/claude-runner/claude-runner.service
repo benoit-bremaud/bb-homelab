@@ -23,6 +23,8 @@ Environment=DISABLE_AUTOUPDATER=1
 EnvironmentFile=/etc/claude/runner.env
 # The key stays root-only on disk; systemd hands a copy to this unit only.
 LoadCredential=environment-secret:/etc/claude/environment-secret
+# Refuse to start with an empty account lock.
+ExecStartPre=/bin/sh -c 'test -n "$LOCK_TO_ACCOUNT"'
 ExecStart=/usr/local/bin/claude self-hosted-runner \
   --environment-secret-file %d/environment-secret \
   --base-dir /srv/claude-runner/work \

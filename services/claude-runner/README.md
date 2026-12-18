@@ -36,8 +36,7 @@ Hors git, sur le Pi seulement :
   `api.anthropic.com`. git passe par le proxy git d'Anthropic
   (`--use-anthropic-git-proxy`), en WebSocket vers ce même hôte : aucun
   jeton git sur le Pi.
-- **Fichiers** : écriture dans `/srv/claude-runner` seulement, hors
-  `~/.claude` (propriété de root) ; `/home`, `/root`, le reste de `/srv`,
+- **Fichiers** : écriture dans `/srv/claude-runner` seulement ; `/home`, `/root`, le reste de `/srv`,
   `/mnt` (données des services), Docker, Tailscale et `/etc/claude` sont
   masqués ; les processus des autres utilisateurs sont invisibles
   (`ProtectProc=invisible`).
@@ -70,13 +69,14 @@ sur `main`.
 1. Paquets et utilisateur :
 
    ```bash
-   sudo apt install -y tinyproxy git curl gpg jq
+   sudo apt install -y tinyproxy git curl gpg jq nftables
    sudo useradd --system --home-dir /srv/claude-runner --create-home --shell /usr/sbin/nologin claude-runner
    sudo install -d -o claude-runner -g claude-runner -m 700 /srv/claude-runner/work
-   sudo install -d -o root -g claude-runner -m 750 /srv/claude-runner/.claude
    ```
 
-   `git --version` doit donner 2.32 ou plus (proxy git).
+   `git --version` doit donner 2.32 ou plus (proxy git). Laisser
+   `nftables.service` désactivé : son `/etc/nftables.conf` commence par
+   `flush ruleset`, qui effacerait la règle du runner sans l'arrêter.
 
 2. Binaire Claude Code, version épinglée :
 
@@ -141,6 +141,7 @@ sur `main`.
    - `hostname` renvoie le nom du Pi ;
    - `id -un` renvoie `claude-runner` ;
    - `ls /mnt/appdata /home` échoue ;
+   - `ls /srv` ne montre que `claude-runner`, et `touch ~/work/x` réussit ;
    - `curl -m 5 https://example.com` échoue (403 du proxy) ;
    - `curl --noproxy '*' -m 5 https://1.1.1.1` échoue à la connexion
      (`IPAddressDeny`) ;

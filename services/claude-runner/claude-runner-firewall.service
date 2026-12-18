@@ -6,7 +6,7 @@ Before=claude-runner.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/sbin/nft -f /etc/claude-runner/firewall.nft
-ExecStop=/usr/sbin/nft delete table inet claude_runner
+ExecStop=-/usr/sbin/nft delete table inet claude_runner
 
 [Install]
 RequiredBy=claude-runner.service

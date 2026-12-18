@@ -148,15 +148,16 @@ Contraintes fixées par le propriétaire :
 - Un Pi 5 ne porte qu'une session à la fois (`--capacity 1`).
 - Les sessions partagent l'UID du runner : elles peuvent lire la copie
   de la clé d'environnement que systemd remet au service. Le filtre de
-  sortie limite son exfiltration à `api.anthropic.com`.
+  sortie ne l'empêche pas de sortir : voir le point suivant.
 - Le filtre de sortie n'empêche pas toute fuite : `api.anthropic.com`
   sert tous les clients (une clé d'API tierce y dépose des données), et
   le proxy git pousse vers tout dépôt où le jeton OAuth du propriétaire
   peut écrire, dépôts publics compris.
 - `HOME` (`/srv/claude-runner`) persiste entre sessions : une session
-  peut y laisser `~/.gitconfig` ou `~/.claude.json` (serveurs MCP) pour
-  les suivantes. `~/.claude` appartient à root ; le reste se vérifie à
-  chaque mise à jour.
+  peut y laisser `~/.gitconfig`, `~/.claude.json` (serveurs MCP) ou
+  `~/.claude/settings.json` (hooks) pour les suivantes. Risque accepté :
+  un seul utilisateur, une session à la fois ; Claude Code doit pouvoir
+  écrire son état dans `~/.claude`, qui ne peut donc pas être verrouillé.
 - Le proxy git dépend d'Anthropic et du jeton OAuth GitHub du
   propriétaire, dont la portée par session n'est pas documentée.
 
