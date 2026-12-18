@@ -141,7 +141,7 @@ sur `main`.
    - `hostname` renvoie le nom du Pi ;
    - `id -un` renvoie `claude-runner` ;
    - `ls /mnt/appdata /home` échoue ;
-   - `ls /srv` ne montre que `claude-runner`, et `touch ~/work/x` réussit ;
+   - `ls /srv` ne montre que `claude-runner`, et `touch ~/work/x && rm ~/work/x` réussit ;
    - `curl -m 5 https://example.com` échoue (403 du proxy) ;
    - `curl --noproxy '*' -m 5 https://1.1.1.1` échoue à la connexion
      (`IPAddressDeny`) ;
