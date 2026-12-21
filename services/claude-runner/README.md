@@ -3,7 +3,7 @@
 Exécute sur le Pi 5 les sessions Claude Code pilotées depuis le web, le
 mobile ou le bureau (`claude remote-control`, machine `bb-homelab`,
 issue #339). Les choix sont dans
-l'[ADR 0015](../../docs/decisions/0015-claude-code-self-hosted-runner.md),
+l'[ADR 0015](../../docs/decisions/0015-claude-code-remote-control.md),
 l'architecture dans le
 [diagramme de déploiement](../../docs/architecture/diagrams/claude-runner/08-deployment.md).
 
@@ -81,7 +81,7 @@ Toutes les commandes se lancent sur le Pi, une à la fois, depuis
    sudo services/claude-runner/install-claude.sh stable
    ```
 
-   Le script refuse une version sous 2.1.321. S'il ne trouve pas
+   Le script refuse une version sous 2.1.345 (testée sur le Pi). S'il ne trouve pas
    d'entrée `linux-arm64` dans le manifeste, s'arrêter là.
 
 4. Connexion claude.ai et confiance dans le dossier, à la main :
@@ -101,7 +101,8 @@ Toutes les commandes se lancent sur le Pi, une à la fois, depuis
    sudo -u claude-runner -H env DISABLE_AUTOUPDATER=1 bash -c 'cd /srv/claude-runner/work && claude remote-control --name bb-homelab --capacity 1'
    ```
 
-   `bb-homelab · work` apparaît ; arrêter avec Ctrl+C.
+   Ne lancer aucune session pendant cette étape (ni proxy ni filtre
+   actifs) : Ctrl+C dès que `bb-homelab · work` s'affiche.
 
 6. Proxy de sortie :
 
@@ -174,9 +175,13 @@ Toutes les commandes se lancent sur le Pi, une à la fois, depuis
 
 - Le jeton de connexion vit dans `~/.claude/.credentials.json` de
   `claude-runner` ; les sessions peuvent le lire (même UID).
-- En cas de doute : **claude.ai → Settings** pour fermer les sessions
-  actives du compte, puis refaire l'étape 4 et `sudo systemctl restart
-  claude-runner`.
+- Ce jeton donne accès au compte entier, y compris aux autres machines
+  Remote Control du propriétaire : ne pas activer Remote Control sur une
+  machine qui porte des dépôts employeur tant que ce jeton vit sur le Pi.
+- En cas de doute : sur claude.ai, se déconnecter de tous les appareils
+  et changer l'accès au compte (chemin de révocation du jeton non
+  documenté, à vérifier), puis refaire l'étape 4 et
+  `sudo systemctl restart claude-runner`.
 - Si le service journalise une erreur de connexion, refaire l'étape 4.
 
 ## Mise à jour et retour arrière
@@ -203,11 +208,17 @@ supprimer toute copie installée par erreur sous
 Un moniteur **Push** Uptime Kuma `claude-runner` (intervalle 600 s,
 notification `BB Infra Alerts`) reçoit un signal d'une tâche cron de
 l'utilisateur d'administration, sur le patron de
-[DISK-ALERT.md](../../storage/DISK-ALERT.md) :
+[DISK-ALERT.md](../../storage/DISK-ALERT.md). Le signal ne part que si
+l'unité est active **et** n'a pas redémarré depuis la dernière
+vérification manuelle : un serveur bloqué hors ligne sort au bout de
+10 min et redémarre, ce qui coupe le signal.
 
 ```cron
-*/5 * * * * systemctl is-active --quiet claude-runner && curl -fsS -m 10 "$(cat /home/benoit/.config/bb-homelab/kuma-push-claude-runner)?status=up" >/dev/null
+*/5 * * * * n=$(systemctl show -p NRestarts --value claude-runner); f=/home/benoit/.cache/claude-runner-nrestarts; [ -f "$f" ] || echo "$n" > "$f"; [ "$n" = "$(cat "$f")" ] && systemctl is-active --quiet claude-runner && curl -fsS -m 10 "$(cat /home/benoit/.config/bb-homelab/kuma-push-claude-runner)?status=up" >/dev/null
 ```
+
+Après une alerte : lire `journalctl -u claude-runner`, corriger, puis
+réarmer avec `rm /home/benoit/.cache/claude-runner-nrestarts`.
 
 ## Sauvegarde
 

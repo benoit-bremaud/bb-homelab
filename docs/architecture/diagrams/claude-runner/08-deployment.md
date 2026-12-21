@@ -29,7 +29,7 @@ flowchart TB
     local["«artifact» services en boucle locale (n8n :5678, HA, Caddy…)"]
     work["«artifact» /srv/claude-runner/work (bac à sable)"]
     creds["«artifact» ~/.claude/.credentials.json (connexion claude.ai, 0600)"]
-    cron["«artifact» cron de surveillance (systemctl is-active)"]
+    cron["«artifact» cron de surveillance (actif et sans redémarrage)"]
     subgraph hidden ["masqués pour l'unité"]
       appdata["/mnt/appdata, /home, socket Docker"]
     end
@@ -57,5 +57,5 @@ flowchart TB
   réduit la boucle locale au port 8888 ; tinyproxy est le seul chemin
   vers l'extérieur.
 - **git** : aucun jeton ni dépôt dans cette étape.
-- **Surveillance** : une tâche cron vérifie l'état de l'unité et pousse
-  vers un moniteur Push d'Uptime Kuma.
+- **Surveillance** : une tâche cron vérifie que l'unité est active et
+  n'a pas redémarré, puis pousse vers un moniteur Push d'Uptime Kuma.

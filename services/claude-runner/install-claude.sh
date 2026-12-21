@@ -21,7 +21,7 @@ REPO="https://downloads.claude.ai/claude-code-releases"
 KEY_URL="https://downloads.claude.ai/keys/claude-code.asc"
 KEY_FPR="31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE" # public key fingerprint, gitleaks:allow
 PREFIX="/usr/local/lib/claude-code"
-MIN_VERSION="2.1.321" # remote-control --settings
+MIN_VERSION="2.1.345" # remote-control server mode tested on the Pi
 
 log() { printf '[install-claude] %s\n' "$*"; }
 die() { log "ERROR: $*" >&2; exit 1; }

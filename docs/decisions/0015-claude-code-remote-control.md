@@ -96,10 +96,10 @@ Contraintes fixées par le propriétaire :
    | Utilité (40) | 4 | 2 | 5 |
    | Risque (35) | 3 | 5 | 2 |
    | Simplicité (25) | 4 | 5 | 2 |
-   | **Total /500** | **365** | **380** | **310** |
+   | **Total /500** | **365** | **380** | **320** |
 
    Sensibilité : B reste en tête tant que l'utilité pèse moins d'environ
-   46. Aucun jeton git sur le Pi ; ajouter un dépôt et son accès en
+   44. Aucun jeton git sur le Pi ; ajouter un dépôt et son accès en
    écriture relève d'une décision séparée.
 
 4. **Connexion** : le compte claude.ai du propriétaire, connecté une
@@ -129,9 +129,13 @@ Contraintes fixées par le propriétaire :
 - Noyau et système de fichiers partagés avec l'hôte : l'isolement est
   plus faible qu'un conteneur.
 - Le jeton de connexion claude.ai est lisible par les sessions (même
-  UID). Il donne accès au compte entier, pas à un seul environnement.
-  Le filtre de sortie ne l'empêche pas de sortir : `api.anthropic.com`
-  sert tous les clients.
+  UID). Il donne accès au compte entier, pas à un seul environnement,
+  y compris aux autres machines Remote Control du propriétaire (*non
+  vérifié*). Le filtre de sortie ne l'empêche pas de sortir :
+  `api.anthropic.com` et `claude.ai` servent tous les clients. Règle :
+  pas de Remote Control sur une machine qui porte des dépôts employeur
+  tant que ce jeton vit sur le Pi. Le chemin de révocation du jeton
+  n'est pas documenté.
 - Le fonctionnement sous systemd sans terminal n'est pas documenté ; en
   cas d'échec, repli sur `tmux` (décision à prendre).
 - Un service de plus (tinyproxy) à maintenir ; une coupure du proxy
@@ -146,6 +150,9 @@ Contraintes fixées par le propriétaire :
   un seul utilisateur, une session à la fois ; Claude Code doit pouvoir
   écrire son état dans `~/.claude`.
 - Le transcript des sessions est stocké chez Anthropic.
+- La surveillance ne voit qu'un service actif et sans redémarrage ;
+  un serveur hors ligne se signale par son redémarrage au bout de
+  10 min.
 
 ## Alternatives considered
 
