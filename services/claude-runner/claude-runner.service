@@ -1,6 +1,6 @@
 [Unit]
-Description=Claude Code self-hosted environment runner (ADR 0015)
-Documentation=https://code.claude.com/docs/en/self-hosted-environments.md
+Description=Claude Code Remote Control server on the homelab (ADR 0015)
+Documentation=https://code.claude.com/docs/en/remote-control
 Wants=network-online.target tinyproxy.service
 # Without the loopback filter, every local service would be open.
 Requires=claude-runner-firewall.service
@@ -10,7 +10,8 @@ After=network-online.target tinyproxy.service claude-runner-firewall.service
 Type=simple
 User=claude-runner
 Group=claude-runner
-WorkingDirectory=/srv/claude-runner
+# The only folder sessions work in: a sandbox, no repository yet.
+WorkingDirectory=/srv/claude-runner/work
 Environment=HOME=/srv/claude-runner
 # The only way out: tinyproxy on loopback (domain allowlist, CONNECT 443).
 Environment=HTTPS_PROXY=http://127.0.0.1:8888
@@ -18,26 +19,15 @@ Environment=HTTP_PROXY=http://127.0.0.1:8888
 Environment=NO_PROXY=localhost,127.0.0.1
 # Artifacts would need *.frame.claudeusercontent.com, kept off the allowlist.
 Environment=CLAUDE_CODE_DISABLE_ARTIFACT=1
+# The version is pinned by install-claude.sh, never by a self-update.
 Environment=DISABLE_AUTOUPDATER=1
-# LOCK_TO_ACCOUNT=<owner account>: kept out of git.
-EnvironmentFile=/etc/claude/runner.env
-# The key stays root-only on disk; systemd hands a copy to this unit only.
-LoadCredential=environment-secret:/etc/claude/environment-secret
-# Refuse to start with an empty account lock.
-ExecStartPre=/bin/sh -c 'test -n "$LOCK_TO_ACCOUNT"'
-ExecStart=/usr/local/bin/claude self-hosted-runner \
-  --environment-secret-file %d/environment-secret \
-  --base-dir /srv/claude-runner/work \
-  --capacity 1 \
-  --confine-repo-settings enforce \
-  --use-anthropic-git-proxy \
-  --health-host 127.0.0.1 \
-  --health-port 8089 \
-  --lock-to-account ${LOCK_TO_ACCOUNT} \
-  --kill-session-after-min 720
+# The claude.ai login lives in ~/.claude/.credentials.json (set up once by hand).
+ExecStart=/usr/local/bin/claude remote-control \
+  --name bb-homelab \
+  --capacity 1
+# Remote Control gives up after about 10 min without network: start again.
 Restart=always
 RestartSec=30s
-# The runner logs its own shutdown budget (about 80 s) at startup.
 KillMode=control-group
 TimeoutStopSec=90
 
@@ -45,13 +35,13 @@ TimeoutStopSec=90
 # documented 4 GiB: the Pi has about 2.2 GiB free (ADR 0015).
 MemoryHigh=1536M
 MemoryMax=2G
-# A memory kill ends the offending process only, not the whole runner.
+# A memory kill ends the offending process only, not the whole server.
 OOMPolicy=continue
 MemorySwapMax=0
 TasksMax=512
 CPUQuota=300%
 
-# Egress: kernel-side, for the runner and every session it spawns.
+# Egress: kernel-side, for the server and every session it spawns.
 # localhost is narrowed to tinyproxy by claude-runner-firewall.service.
 IPAddressDeny=any
 IPAddressAllow=localhost
@@ -64,7 +54,7 @@ PrivateDevices=yes
 ReadWritePaths=/srv/claude-runner
 TemporaryFileSystem=/srv:ro
 BindPaths=/srv/claude-runner
-InaccessiblePaths=-/mnt -/run/docker.sock -/run/containerd -/var/lib/docker -/var/lib/containerd -/run/tailscale -/var/lib/tailscale -/etc/claude -/etc/claude-runner
+InaccessiblePaths=-/mnt -/run/docker.sock -/run/containerd -/var/lib/docker -/var/lib/containerd -/run/tailscale -/var/lib/tailscale -/etc/claude-runner
 ProtectProc=invisible
 NoNewPrivileges=yes
 ProtectKernelTunables=yes

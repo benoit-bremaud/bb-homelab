@@ -42,8 +42,7 @@ adresse de liaison décide qui les joint. Relevé du 2026-11-02, mis à jour le 
 | 8123/tcp | Home Assistant (hôte) | toutes | tailnet, Nest Mini (UFW, #162) |
 | 1883/tcp | Mosquitto (dépôt `home-assistant`) | toutes | LAN + tailnet, voulu pour les ESP32 |
 | 8080, 10200, 10300 | Z2M, piper, whisper (dépôt `home-assistant`) | `127.0.0.1` | Pi |
-| 8089/tcp | Runner Claude Code, `/healthz` et `/metrics` (hôte, #339) | `127.0.0.1` | Pi |
-| 8888/tcp | tinyproxy, sortie du runner Claude Code (hôte, #339) | `127.0.0.1` | Pi |
+| 8888/tcp | tinyproxy, sortie de Claude Code Remote Control (hôte, #339) | `127.0.0.1` | Pi |
 
 Contrôle : `docker ps --format '{{.Names}} {{.Ports}}'` et `ss -tlnp`
 sur le Pi ; depuis un hôte du LAN hors tailnet, `curl -m 5

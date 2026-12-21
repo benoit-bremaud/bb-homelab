@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Install a pinned Claude Code binary as /usr/local/bin/claude for the
-# self-hosted runner (issue #339, ADR 0015).
+# Remote Control server (issue #339, ADR 0015).
 #
 # Fetches the release manifest and its detached signature, checks the
 # signature against the pinned key fingerprint only, downloads the binary
@@ -21,7 +21,7 @@ REPO="https://downloads.claude.ai/claude-code-releases"
 KEY_URL="https://downloads.claude.ai/keys/claude-code.asc"
 KEY_FPR="31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE" # public key fingerprint, gitleaks:allow
 PREFIX="/usr/local/lib/claude-code"
-MIN_VERSION="2.1.341" # --health-host
+MIN_VERSION="2.1.321" # remote-control --settings
 
 log() { printf '[install-claude] %s\n' "$*"; }
 die() { log "ERROR: $*" >&2; exit 1; }

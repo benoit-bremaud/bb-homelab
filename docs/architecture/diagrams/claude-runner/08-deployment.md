@@ -1,50 +1,48 @@
-# dep — Runner Claude Code — sessions distantes sur le Pi (prod)
+# dep — Claude Code Remote Control — sessions distantes sur le Pi (prod)
 
-> **Fonctionnalité** : issue #339 — runner Claude Code auto-hébergé
-> **ADR liés** : ADR 0015 (runner sous un utilisateur systemd dédié)
+> **Fonctionnalité** : issue #339 — sessions Claude Code exécutées sur le Pi
+> **ADR liés** : ADR 0015 (Remote Control sous un utilisateur systemd dédié)
 > **Décisions capturées** : utilisateur `claude-runner`, unité systemd
-> durcie, sorties par tinyproxy vers `api.anthropic.com:443` seulement,
-> proxy git d'Anthropic, `/healthz` sur `127.0.0.1:8089`
+> durcie, sorties par tinyproxy vers les hôtes d'Anthropic seulement,
+> dossier bac à sable, connexion claude.ai du propriétaire
 
 ## Contexte
 
-Le propriétaire lance une session depuis claude.ai (web, mobile ou
-bureau) ; le runner du Pi la prend en interrogeant l'API d'Anthropic et
-l'exécute localement. Aucune connexion n'entre sur le Pi.
+Le propriétaire pilote une session depuis claude.ai (web, mobile ou
+bureau) ; le service du Pi la relaie et l'exécute localement. Aucune
+connexion n'entre sur le Pi.
 
 ## Diagramme
 
 ```mermaid
 flowchart TB
   owner["«device» Poste ou téléphone du propriétaire (claude.ai)"]
-  api["«node» api.anthropic.com:443 (contrôle, inférence, proxy git)"]
-  gh["«node» github.com"]
+  api["«node» api.anthropic.com, claude.ai, platform.claude.com :443"]
 
   subgraph pi5 ["«device» Raspberry Pi 5"]
     subgraph unit ["«executionEnvironment» claude-runner.service (uid claude-runner, IPAddressAllow=localhost)"]
-      runner["«artifact» claude self-hosted-runner"]
+      server["«artifact» claude remote-control --name bb-homelab"]
       session["«artifact» session Claude Code (processus fils)"]
     end
     nft["«artifact» table nftables inet claude_runner (UID claude-runner : 127.0.0.1:8888 seul)"]
     proxy["«artifact» tinyproxy 127.0.0.1:8888 (CONNECT 443, liste blanche)"]
     local["«artifact» services en boucle locale (n8n :5678, HA, Caddy…)"]
-    work["«artifact» /srv/claude-runner/work (clones, état des sessions)"]
-    secret["«artifact» /etc/claude/environment-secret (root 0600)"]
-    cron["«artifact» cron de surveillance"]
+    work["«artifact» /srv/claude-runner/work (bac à sable)"]
+    creds["«artifact» ~/.claude/.credentials.json (connexion claude.ai, 0600)"]
+    cron["«artifact» cron de surveillance (systemctl is-active)"]
     subgraph hidden ["masqués pour l'unité"]
       appdata["/mnt/appdata, /home, socket Docker"]
     end
   end
 
   owner -->|"HTTPS"| api
-  runner -->|"poll HTTPS via proxy"| proxy
-  session -->|"inférence, SSE, git en WebSocket via proxy"| proxy
+  server -->|"HTTPS via proxy"| proxy
+  session -->|"inférence via proxy"| proxy
   proxy -->|"HTTPS :443"| api
-  api -->|"jeton OAuth GitHub du propriétaire"| gh
-  runner -->|"lance"| session
+  server -->|"lance"| session
   session -->|"lecture-écriture"| work
-  secret -.->|"LoadCredential"| runner
-  cron -->|"GET 127.0.0.1:8089/healthz"| runner
+  creds -.->|"lu au démarrage"| server
+  cron -.->|"état"| unit
   session -.-x|"refusé"| appdata
   session -.-x|"refusé par nft"| local
   nft -.->|"filtre"| unit
@@ -58,8 +56,6 @@ flowchart TB
   noyau à tout le groupe de contrôle de l'unité ; la table nftables
   réduit la boucle locale au port 8888 ; tinyproxy est le seul chemin
   vers l'extérieur.
-- **git** : le proxy git d'Anthropic transporte le trafic github.com ;
-  aucun jeton git sur le Pi. Forgejo n'est pas joignable.
-- **Surveillance** : Uptime Kuma (Docker) ne joint pas `127.0.0.1` de
-  l'hôte ; une tâche cron lit `/healthz` et pousse vers un moniteur
-  Push.
+- **git** : aucun jeton ni dépôt dans cette étape.
+- **Surveillance** : une tâche cron vérifie l'état de l'unité et pousse
+  vers un moniteur Push d'Uptime Kuma.
