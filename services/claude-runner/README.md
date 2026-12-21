@@ -248,8 +248,10 @@ ce dépôt. `/srv` n'entre pas dans la sauvegarde nocturne.
 
 - `Workspace not trusted` : refaire l'étape 4.
 - Le service s'arrête sans terminal : la documentation ne garantit pas
-  le fonctionnement sans TTY ; le signaler dans l'issue et repasser par
-  `tmux` (décision à prendre).
+  le fonctionnement sans TTY (vérifié en 2.1.345) ; revenir à la version
+  précédente et ouvrir une issue.
+- `Proxy refused to open a tunnel: 403 Filtered` sur un connecteur
+  claude.ai : normal, les connecteurs sont hors liste blanche.
 - Le service s'arrête après une coupure réseau d'environ 10 min :
   normal, `Restart=always` le relance au bout de 30 s.
 - `403` dans `journalctl -u tinyproxy` : un domaine manque à la liste

@@ -136,8 +136,11 @@ Contraintes fixées par le propriétaire :
   pas de Remote Control sur une machine qui porte des dépôts employeur
   tant que ce jeton vit sur le Pi. Le chemin de révocation du jeton
   n'est pas documenté.
-- Le fonctionnement sous systemd sans terminal n'est pas documenté ; en
-  cas d'échec, repli sur `tmux` (décision à prendre).
+- Le fonctionnement sous systemd sans terminal n'est pas documenté. Il
+  marche sur le Pi en 2.1.345 (2026-12-21) ; une version future pourrait
+  le casser.
+- Les connecteurs claude.ai (serveurs MCP distants) ne passent pas le
+  filtre de sortie : les sessions n'y ont pas accès.
 - Un service de plus (tinyproxy) à maintenir ; une coupure du proxy
   coupe le service.
 - Aucun dépôt dans cette première étape : les sessions ne poussent rien.
