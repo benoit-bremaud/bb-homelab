@@ -2594,8 +2594,8 @@ was done and why, by date.
   Control on the same hardening.
 - **Owner decisions (MCDA)**: systemd user over container (430); local
   proxy egress (415); sandbox folder, no repository yet (380); memory
-  cap 2 GiB (370, the Pi had 2.2 GiB available); PR first, merge after
-  the Pi checks (470).
+  cap 2 GiB (the Pi had 2.2 GiB available); PR first, merge after the
+  Pi checks.
 - **Hardening**: `IPAddressDeny=any` except loopback, nft table
   limiting the service UID to tinyproxy on 127.0.0.1:8888, tinyproxy
   allowlist `api.anthropic.com`, `claude.ai`, `platform.claude.com`;
@@ -2612,7 +2612,9 @@ was done and why, by date.
   restarted, cause tracked in #344.
 - **automated review (Must Have)**: loopback services open, signature
   check accepting any key, secret echoed at entry, `/srv` not masked,
-  root-owned `~/.claude` bypassable and breaking state writes.
+  root-owned `~/.claude` bypassable and breaking state writes; AI tool
+  naming rule without an exception for this service (exception added
+  to `.claude/rules/security-invariants.md`).
 - **automated review (Should Have)**: proxy-independent egress tests,
   `ProtectProc=invisible`, Tailscale paths hidden, `OOMPolicy=continue`,
   monitor blind to a server stuck offline, MCDA arithmetic, token
