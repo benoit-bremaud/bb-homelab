@@ -2578,3 +2578,47 @@ was done and why, by date.
   global rule update filed as benoit-bremaud/agents-skills#670.
 - **Merge**: owner waiver, no `just gate` in this repository yet (#171).
 - **Refs**: #280, PR #342, #262, #272, #288, #289, #171
+
+## 2026-12-21
+
+### Claude Code Remote Control on the Pi (#339)
+
+- **What**: the Pi runs `claude remote-control` (machine `bb-homelab`)
+  as the hardened systemd unit `claude-runner` under a dedicated user:
+  sessions driven from the web or mobile execute on the Pi, in the
+  sandbox folder `/srv/claude-runner/work`. ADR 0015, runbook in
+  `services/claude-runner/README.md`.
+- **Pivot**: the first design (`claude self-hosted-runner`, environment
+  key, git proxy) needs a Team or Enterprise plan; the owner's
+  individual plan does not offer it, so the branch switched to Remote
+  Control on the same hardening.
+- **Owner decisions (MCDA)**: systemd user over container (430); local
+  proxy egress (415); sandbox folder, no repository yet (380); memory
+  cap 2 GiB (370, the Pi had 2.2 GiB available); PR first, merge after
+  the Pi checks (470).
+- **Hardening**: `IPAddressDeny=any` except loopback, nft table
+  limiting the service UID to tinyproxy on 127.0.0.1:8888, tinyproxy
+  allowlist `api.anthropic.com`, `claude.ai`, `platform.claude.com`;
+  `/mnt`, `/home`, Docker and Tailscale hidden; binary 2.1.345 installed
+  by a signed, checksummed installer, auto-update disabled.
+- **Verified on the Pi**: headless run `Connected`; session shows
+  `bb-homelab` / `claude-runner` / `/srv/claude-runner/work`; appdata
+  and `/home` denied; `example.com` 403 at the proxy; direct egress and
+  n8n on loopback refused. A self-installed 2.1.353 copy under
+  `~/.local` (first interactive run) was removed.
+- **Monitoring**: Uptime Kuma push monitor `claude-runner` (600 s) fed
+  by a 5-min cron that stops on any restart. While creating it, Kuma
+  was found frozen since 2026-12-16 03:14 (unhealthy, no alert);
+  restarted, cause tracked in #344.
+- **automated review (Must Have)**: loopback services open, signature
+  check accepting any key, secret echoed at entry, `/srv` not masked,
+  root-owned `~/.claude` bypassable and breaking state writes.
+- **automated review (Should Have)**: proxy-independent egress tests,
+  `ProtectProc=invisible`, Tailscale paths hidden, `OOMPolicy=continue`,
+  monitor blind to a server stuck offline, MCDA arithmetic, token
+  exposure stated (account-wide, no documented revocation path).
+- **Follow-ups**: #344 (Kuma freeze), #345 (a real repository for
+  sessions), #346 (push tokens on curl command lines).
+- **Merge**: `824911b`, owner waiver, no `just gate` in this repository
+  yet (#171).
+- **Refs**: #339, PR #341
