@@ -15,7 +15,8 @@ set -euo pipefail
 
 PI_HOST="${PI_HOST:-benoit@bb-homelab}"
 DEST="${DEST:-${HOME}/Documents/02_personal/bb-homelab-backups}"
-# Pi source dir -> local subdir. Matches the BACKUP_DIR of each cron job.
+# Pi source dir -> local subdir. Matches the BACKUP_DIR of each cron job;
+# relative paths start in the Pi user's home.
 SOURCES=(
   "backups/n8n/:n8n"
   "vaultwarden-backups/:vaultwarden"
@@ -25,6 +26,7 @@ SOURCES=(
   "backups/jellyfin/:jellyfin"
   "backups/forgejo/:forgejo"
   "backups/penpot/:penpot"
+  "/var/backups/saint-thomas/:saint-thomas"
 )
 
 log() { printf '[pull-backups] %s\n' "$*"; }
