@@ -203,7 +203,8 @@ de `appdata-backup.sh` :
 - **Alerte** : moniteur Push Uptime Kuma `backup-saint-thomas`, intervalle
   `93600` s (26 h), 0 retry, notification `BB Infra Alerts`. L'URL est lue
   par root dans un fichier de `benoit` : le script refuse une URL qui
-  contient autre chose que les caractères d'une URL simple.
+  contient autre chose que les caractères d'une URL simple ; l'archive est
+  faite quand même, seul le ping saute (Kuma alerte).
 
 ### Installation (une fois, sur le Pi)
 
