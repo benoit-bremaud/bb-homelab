@@ -214,11 +214,13 @@ vérification manuelle : un serveur bloqué hors ligne sort au bout de
 10 min et redémarre, ce qui coupe le signal.
 
 ```cron
-*/5 * * * * n=$(systemctl show -p NRestarts --value claude-runner); f=/home/benoit/.cache/claude-runner-nrestarts; [ -f "$f" ] || echo "$n" > "$f"; [ "$n" = "$(cat "$f")" ] && systemctl is-active --quiet claude-runner && curl -fsS -m 10 "$(cat /home/benoit/.config/bb-homelab/kuma-push-claude-runner)?status=up" >/dev/null
+*/5 * * * * n=$(systemctl show -p NRestarts --value claude-runner); f=/home/benoit/.cache/claude-runner-nrestarts; { [ -f "$f" ] && [ "$n" -ge "$(cat "$f")" ]; } || echo "$n" > "$f"; [ "$n" = "$(cat "$f")" ] && systemctl is-active --quiet claude-runner && curl -fsS -m 10 "$(cat /home/benoit/.config/bb-homelab/kuma-push-claude-runner)?status=up" >/dev/null
 ```
 
 Après une alerte : lire `journalctl -u claude-runner`, corriger, puis
-réarmer avec `rm /home/benoit/.cache/claude-runner-nrestarts`.
+réarmer avec `rm /home/benoit/.cache/claude-runner-nrestarts`. Un
+redémarrage du Pi ou du service remet le compteur à zéro : la tâche
+reprend alors ce zéro comme référence.
 
 ## Sauvegarde
 
