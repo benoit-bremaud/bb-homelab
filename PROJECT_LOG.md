@@ -2624,3 +2624,31 @@ was done and why, by date.
 - **Merge**: `824911b`, owner waiver, no `just gate` in this repository
   yet (#171).
 - **Refs**: #339, PR #341
+
+### Nightly backup of the Saint-Thomas private data directory (#348)
+
+- **What**: `storage/scripts/saint-thomas-backup.sh` archives
+  `/mnt/appdata/saint-thomas/data` every night at 03:45 with a plain
+  `tar` (no pause, no `docker cp`: the app writes atomically). Only
+  `data/` is archived; `secrets/` and `model/` stay out. 7 archives in
+  `/var/backups/saint-thomas`, pulled to the PC. Procedure in
+  `storage/APPDATA-BACKUP.md`.
+- **Owner decision (MCDA)**: root-owned copy in `/usr/local/sbin` run
+  from root's crontab, root-owned backup directory (0750 root:benoit)
+  (430) over root cron on
+  the repo checkout (360) and a sudoers rule (280): the other two let
+  `benoit` reach root.
+- **automated review (Should Have)**: archives now `root:benoit 0640`
+  and rotated by name, so `benoit` cannot age or rewrite them; the script
+  refuses a backup directory another user can write; a refused push URL
+  only drops the ping; `backup.log` created at install; restore test
+  starts with a manual run.
+- **Verified on the Pi (2026-12-21)**: first archive 568 KiB,
+  `root:benoit 0640`; Uptime Kuma push monitor `backup-saint-thomas`
+  (93 600 s) green; restore test `restore: same files`, every restored
+  file owned by `10001`; PC pull copied the archive.
+- **Accepted risk**: the PC copy sits on an unencrypted workstation disk
+  (SM-21 in the app repository), recorded, not blocking.
+- **Merge**: `5bfeee9`, owner waiver, no `just gate` in this repository
+  yet (#171).
+- **Refs**: #348, PR #350
