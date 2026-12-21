@@ -8,6 +8,8 @@ The convention: a service's folder must be **runnable in isolation**.
 You should be able to `cd services/<name> && docker compose up -d`
 without depending on anything outside that folder, except shared
 infrastructure (reverse proxy, Tailscale) which is bootstrapped first.
+Exception: `claude-runner/` is a systemd service, installed by its
+README (ADR 0015).
 
 ## Planned services
 
@@ -20,6 +22,7 @@ infrastructure (reverse proxy, Tailscale) which is bootstrapped first.
 | Immich (screenshots) | `immich/` | issue #224 | Compose ready; Pi deploy waits for fixed upstream images (ADR 0010) |
 | Forgejo (git forge) | `forgejo/` | issue #260 | Live on the Pi since 2026-11-21 (ADR 0011) |
 | Penpot (design) | `penpot/` | issue #255 | Live on the Pi since 2026-12-14 |
+| Claude Code Remote Control (systemd, not Docker) | `claude-runner/` | issue #339 | Pi install in progress (ADR 0015) |
 | PostgreSQL | `postgres/` | issue #17 | Planned |
 | brasse-bouillon backend | `brasse-bouillon/` | issue #15 | Planned |
 | brasse-bouillon frontend | `brasse-bouillon/` | issue #16 | Planned |
