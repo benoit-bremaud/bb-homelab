@@ -1,8 +1,9 @@
-# Sauvegarde des données Caddy, Uptime Kuma, PopCornTV, Jellyfin et Forgejo
+# Sauvegarde des données Caddy, Uptime Kuma, PopCornTV, Jellyfin, Forgejo et Saint-Thomas
 
 Sauvegarde nocturne de la PKI Caddy, des données Uptime Kuma, de la base
-PopCornTV (#240), de la configuration Jellyfin et de tout l'état de
-Forgejo (#260), avec la procédure de restauration (issue #138).
+PopCornTV (#240), de la configuration Jellyfin, de tout l'état de
+Forgejo (#260) et du dossier de données privées Saint-Thomas (#348),
+avec la procédure de restauration (issue #138).
 
 > **Jellyfin : sauvegarde suspendue depuis le 2026-11-05.** Le service est
 > arrêté en attendant PopCornTV ; sa ligne cron (`20 3 * * *`, ci-dessous)
@@ -173,6 +174,85 @@ concernés, car c'est lui qui expose les autres.
 
 Couper Caddy coupe aussi l'accès aux autres services : prévoir la
 restauration depuis une session SSH Tailscale, qui ne passe pas par Caddy.
+
+## Saint-Thomas (données privées, #348)
+
+Le dossier de données privées Saint-Thomas (`/mnt/appdata/saint-thomas/data`,
+propriétaire `10001`, modes `0700`/`0600`) a son propre script,
+[`scripts/saint-thomas-backup.sh`](scripts/saint-thomas-backup.sh), différent
+de `appdata-backup.sh` :
+
+- **Root obligatoire** : `benoit` ne lit pas ce dossier. Le script tourne
+  depuis le crontab de root, à partir d'une copie appartenant à root
+  (`/usr/local/sbin/saint-thomas-backup`), et écrit dans
+  `/var/backups/saint-thomas` (`0750 root:benoit`). `benoit` ne peut
+  modifier ni le script ni le dossier : un compte `benoit` compromis ne
+  devient pas root par ce biais.
+- **Sans pause ni `docker cp`** : c'est un dossier de l'hôte, et l'application
+  écrit chaque fichier de façon atomique (fichier temporaire puis
+  renommage). Un `tar` du dossier contient des fichiers entiers ; le
+  conteneur continue de tourner.
+- **Exclus** : `secrets/` (les identifiants sont réémis, jamais archivés) et
+  `model/` (retéléchargé). Seul `data/` entre dans l'archive.
+- **Archives** : `saint-thomas-AAAA-MM-JJ_HHMMSS.tar.gz`, 7 gardées (`KEEP`,
+  rotation par nom), `root:benoit` en `0640` : le PC les récupère
+  ([OFFPI-COPY.md](OFFPI-COPY.md)) mais `benoit` ne peut ni les modifier ni
+  les supprimer (le groupe `benoit` n'a que lui). Les propriétaires `10001`
+  sont gardés en numérique dans l'archive. Le script refuse un dossier
+  d'archives modifiable par un autre que root.
+- **Alerte** : moniteur Push Uptime Kuma `backup-saint-thomas`, intervalle
+  `93600` s (26 h), 0 retry, notification `BB Infra Alerts`. L'URL est lue
+  par root dans un fichier de `benoit` : le script refuse une URL qui
+  contient autre chose que les caractères d'une URL simple ; l'archive est
+  faite quand même, seul le ping saute (Kuma alerte).
+
+### Installation (une fois, sur le Pi)
+
+Après le merge et `git -C ~/bb-homelab pull`, et avant que le PC ne passe
+sur ce `main` (sinon sa copie nocturne échoue sur un dossier absent) :
+
+```bash
+sudo install -o root -g root -m 0755 /home/benoit/bb-homelab/storage/scripts/saint-thomas-backup.sh /usr/local/sbin/saint-thomas-backup
+sudo install -d -o root -g benoit -m 0750 /var/backups/saint-thomas
+sudo install -o root -g benoit -m 0640 /dev/null /var/backups/saint-thomas/backup.log
+(umask 077; printf '%s' '<URL push>' > ~/.config/bb-homelab/kuma-push-saint-thomas)
+```
+
+Puis `sudo crontab -e` et ajouter, après Penpot (03:40) et avant le
+traitement Saint-Thomas de 06:00 :
+
+```cron
+45 3 * * * KUMA_PUSH_URL="$(cat /home/benoit/.config/bb-homelab/kuma-push-saint-thomas)" /usr/local/sbin/saint-thomas-backup >> /var/backups/saint-thomas/backup.log 2>&1
+```
+
+Toute modification du script dans le dépôt demande de refaire le premier
+`sudo install`.
+
+### Test de restauration (une fois, à l'installation)
+
+À un moment où l'application ne reçoit rien (sinon `diff` voit l'écart),
+en lançant une archive à la main (`sudo` retire `KUMA_PUSH_URL` : pas de
+ping) :
+
+```bash
+sudo /usr/local/sbin/saint-thomas-backup
+A="$(ls -1t /var/backups/saint-thomas/saint-thomas-*.tar.gz | head -n1)"
+sudo install -d -m 0700 /root/saint-thomas-restore-test
+sudo tar --numeric-owner -xzf "$A" -C /root/saint-thomas-restore-test
+sudo diff -r /root/saint-thomas-restore-test/data /mnt/appdata/saint-thomas/data && echo "restore: same files"
+sudo find /root/saint-thomas-restore-test -mindepth 1 ! -uid 10001 -print
+sudo rm -r /root/saint-thomas-restore-test
+```
+
+Attendu : `restore: same files`, et `find` n'affiche rien. Une vraie
+restauration suit la procédure du dépôt de l'application (arrêt du
+conteneur et du timer, remise en place avec le propriétaire `10001`).
+
+### Risque accepté : SM-21
+
+La copie du PC n'est pas chiffrée au repos : le disque du poste ne l'est
+pas. C'est la mesure SM-21 du dépôt de l'application, encore ouverte.
+Risque connu et accepté, il ne bloque pas cette sauvegarde.
 
 ## Capacité
 
