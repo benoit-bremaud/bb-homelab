@@ -194,10 +194,12 @@ de `appdata-backup.sh` :
   conteneur continue de tourner.
 - **Exclus** : `secrets/` (les identifiants sont réémis, jamais archivés) et
   `model/` (retéléchargé). Seul `data/` entre dans l'archive.
-- **Archives** : `saint-thomas-AAAA-MM-JJ_HHMMSS.tar.gz`, 7 gardées (`KEEP`),
-  propriétaire `benoit` en `0600` pour que le PC les récupère
-  ([OFFPI-COPY.md](OFFPI-COPY.md)). Les propriétaires `10001` sont gardés
-  en numérique dans l'archive.
+- **Archives** : `saint-thomas-AAAA-MM-JJ_HHMMSS.tar.gz`, 7 gardées (`KEEP`,
+  rotation par nom), `root:benoit` en `0640` : le PC les récupère
+  ([OFFPI-COPY.md](OFFPI-COPY.md)) mais `benoit` ne peut ni les modifier ni
+  les supprimer (le groupe `benoit` n'a que lui). Les propriétaires `10001`
+  sont gardés en numérique dans l'archive. Le script refuse un dossier
+  d'archives modifiable par un autre que root.
 - **Alerte** : moniteur Push Uptime Kuma `backup-saint-thomas`, intervalle
   `93600` s (26 h), 0 retry, notification `BB Infra Alerts`. L'URL est lue
   par root dans un fichier de `benoit` : le script refuse une URL qui
@@ -205,11 +207,13 @@ de `appdata-backup.sh` :
 
 ### Installation (une fois, sur le Pi)
 
-Après le merge et `git -C ~/bb-homelab pull` :
+Après le merge et `git -C ~/bb-homelab pull`, et avant que le PC ne passe
+sur ce `main` (sinon sa copie nocturne échoue sur un dossier absent) :
 
 ```bash
 sudo install -o root -g root -m 0755 /home/benoit/bb-homelab/storage/scripts/saint-thomas-backup.sh /usr/local/sbin/saint-thomas-backup
 sudo install -d -o root -g benoit -m 0750 /var/backups/saint-thomas
+sudo install -o root -g benoit -m 0640 /dev/null /var/backups/saint-thomas/backup.log
 (umask 077; printf '%s' '<URL push>' > ~/.config/bb-homelab/kuma-push-saint-thomas)
 ```
 
@@ -225,10 +229,12 @@ Toute modification du script dans le dépôt demande de refaire le premier
 
 ### Test de restauration (une fois, à l'installation)
 
-Juste après une archive nocturne, avant 06:00, sans rien envoyer à
-l'application entre-temps (sinon `diff` voit l'écart) :
+À un moment où l'application ne reçoit rien (sinon `diff` voit l'écart),
+en lançant une archive à la main (`sudo` retire `KUMA_PUSH_URL` : pas de
+ping) :
 
 ```bash
+sudo /usr/local/sbin/saint-thomas-backup
 A="$(ls -1t /var/backups/saint-thomas/saint-thomas-*.tar.gz | head -n1)"
 sudo install -d -m 0700 /root/saint-thomas-restore-test
 sudo tar --numeric-owner -xzf "$A" -C /root/saint-thomas-restore-test

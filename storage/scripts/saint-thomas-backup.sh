@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 #
 # Saint-Thomas backup — nightly archive of the Saint-Thomas private data
 # directory (issue #348).
@@ -17,10 +17,12 @@
 #
 # Env:
 #   SRC_PARENT     default /mnt/appdata/saint-thomas (archives its data/)
-#   BACKUP_DIR     default /var/backups/saint-thomas, must exist and be
-#                  writable by root only (created by the install commands)
-#   ARCHIVE_OWNER  default benoit: owns each archive (0600) so the PC pull
-#                  (storage/scripts/pull-backups.sh) can read it
+#   BACKUP_DIR     default /var/backups/saint-thomas, must exist, belong to
+#                  the running user and not be group/other-writable
+#                  (created by the install commands)
+#   ARCHIVE_GROUP  default benoit: group of each archive (root-owned, 0640),
+#                  so the PC pull (storage/scripts/pull-backups.sh) can read
+#                  it but `benoit` can neither change nor age it
 #   KEEP           archives kept, default 7
 #   KUMA_PUSH_URL  optional Uptime Kuma Push URL, pinged on success only;
 #                  keep it out of git, it carries a token
@@ -32,20 +34,30 @@ die() { printf '[saint-thomas-backup] ERROR: %s\n' "$*" >&2; exit 1; }
 
 SRC_PARENT="${SRC_PARENT:-/mnt/appdata/saint-thomas}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/saint-thomas}"
-ARCHIVE_OWNER="${ARCHIVE_OWNER:-benoit}"
+ARCHIVE_GROUP="${ARCHIVE_GROUP:-benoit}"
 KEEP="${KEEP:-7}"
 [[ "${KEEP}" =~ ^[1-9][0-9]*$ ]] || die "KEEP must be a positive integer (got: '${KEEP}')"
 # The URL is read as root from a file `benoit` owns and goes into a curl
 # config: refuse quotes, spaces or newlines that could add curl options.
+# A refused URL only drops the ping (Kuma then alerts); the archive is made.
 if [ -n "${KUMA_PUSH_URL:-}" ] \
    && ! [[ "${KUMA_PUSH_URL}" =~ ^https?://[A-Za-z0-9.:/_-]+(\?[A-Za-z0-9=\&%._-]*)?$ ]]; then
-  die "KUMA_PUSH_URL has unexpected characters, refusing to use it"
+  log "warning: KUMA_PUSH_URL has unexpected characters, no heartbeat will be sent"
+  KUMA_PUSH_URL=""
 fi
 
 # An unmounted disk leaves no data/ directory: fail, so the monitor alerts.
-test -d "${SRC_PARENT}/data" || die "${SRC_PARENT}/data not found (disk not mounted?)"
+if ! test -d "${SRC_PARENT}/data" || test -L "${SRC_PARENT}/data"; then
+  die "${SRC_PARENT}/data not found or a symlink (disk not mounted?)"
+fi
 if ! test -d "${BACKUP_DIR}" || test -L "${BACKUP_DIR}"; then
   die "${BACKUP_DIR} missing or a symlink (see the install commands)"
+fi
+# Nobody else may write here: a planted symlink would turn the chgrp below
+# into a chgrp of any file.
+if [ "$(stat -c %u "${BACKUP_DIR}")" != "$(id -u)" ] \
+   || [ $(( 8#$(stat -c %a "${BACKUP_DIR}") & 8#022 )) -ne 0 ]; then
+  die "${BACKUP_DIR} must belong to $(id -u) and not be group/other-writable"
 fi
 ARCHIVE="${BACKUP_DIR}/saint-thomas-$(date +%Y-%m-%d_%H%M%S).tar.gz"
 
@@ -54,13 +66,14 @@ trap 'exit 130' INT TERM HUP
 
 log "archiving ${SRC_PARENT}/data"
 (umask 077; tar --numeric-owner -czf "${ARCHIVE}.part" -C "${SRC_PARENT}" data)
+chgrp "${ARCHIVE_GROUP}" "${ARCHIVE}.part"
+chmod 640 "${ARCHIVE}.part"
 mv "${ARCHIVE}.part" "${ARCHIVE}"
-chown "${ARCHIVE_OWNER}:" "${ARCHIVE}"
-chmod 600 "${ARCHIVE}"
 
 log "rotation: keep last ${KEEP} archives"
+# By name, not mtime: the timestamp is in the filename.
 # shellcheck disable=SC2012  # filenames are controlled by this script
-ls -1t "${BACKUP_DIR}"/saint-thomas-*.tar.gz | tail -n +"$((KEEP + 1))" | while read -r old; do
+ls -1r "${BACKUP_DIR}"/saint-thomas-*.tar.gz | tail -n +"$((KEEP + 1))" | while read -r old; do
   log "removing ${old}"
   rm -f -- "${old}"
 done
