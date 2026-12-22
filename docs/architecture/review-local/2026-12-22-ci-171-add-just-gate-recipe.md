@@ -26,6 +26,7 @@ Pre-push review of the local CI brick (#171): pinned toolchain, lefthook hooks, 
 | 5 E2E/smoke | N/A: no runtime artefact changes; Trivy on the 19 service images runs in `just gate` |
 
 - Gate: `--push`: **pre-push green** — `just check` passed; `just gate` (SonarQube + Trivy + attestation) deferred to the pre-merge run on the pushed head.
+- Pre-merge run on `5c05dc3`: **RED — Trivy**. `just check` green, SonarQube PASSED, no attestation written. Critical CVEs fixed upstream in images already deployed (forgejo 3, immich-server 2, immich postgres 16, vaultwarden 4, two unmapped); n8n not scanned (Docker Hub rate limit). Not introduced by this PR: triage in #368. Owner decision (MCDA 440/500): merge this bootstrap PR under a waiver naming the Trivy step and #368; every later gate stays red until #368.
 - Bootstrap: this PR adds `.github/allowed_signers`, which `attest.sh verify` reads from `origin/main`, so `just merge` cannot verify it yet. Owner decision: last merge through `gh pr merge` with a recorded waiver, logged in `PROJECT_LOG.md`.
 
 ## 🔴 Must Have
