@@ -37,13 +37,18 @@ scan:
     trivy config --quiet --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
     trivy fs --quiet --scanners vuln,secret --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
 
+# Repo rules: the branch name, then a README.md in every tracked service folder
+rules:
+    sh scripts/check-branch-name.sh
+    missing=$(for s in $(git ls-files 'services/*/*' | cut -d/ -f2 | sort -u); do git ls-files --error-unmatch "services/$s/README.md" > /dev/null 2>&1 || echo "services/$s"; done); [ -z "$missing" ] || { echo "rules: service without README.md:" $missing >&2; exit 1; }
+
 # Every test suite of the repo: the local CI wiring, then the backup scripts' suites
 test:
     sh scripts/test-local-ci.sh
     for t in $(git ls-files 'storage/tests/*-test.sh' 'services/*/tests/*-test.sh'); do bash "$t"; done
 
 # L1 — pre-push (< 3 min)
-check: lint secrets scan test
+check: lint secrets scan rules test
 
 # Signed note + commit status `gate` on the head SHA captured before the first check (ADR-0003);
 # the tree must be clean and the head pushed. Do not touch the tree meanwhile.

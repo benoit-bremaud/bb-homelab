@@ -30,7 +30,7 @@ for r in setup fast check gate merge qa-pi; do
   just --show "$r" > /dev/null 2>&1 || fail "recipe $r missing"; ok
 done
 deps=$(just --show check | sed -n 's/^check: *//p')
-for d in lint secrets scan test; do
+for d in lint secrets scan rules test; do
   printf '%s\n' "$deps" | grep -qw "$d" || fail "check lacks $d"; ok
 done
 just --show fast | grep -qF 'lefthook run pre-commit' || fail "fast does not run the pre-commit hook"; ok
@@ -155,6 +155,48 @@ refuse|feat:
 EOF
 rc=0; sh scripts/check-commit-msg.sh "$work/none" 2> /dev/null || rc=$?
 [ "$rc" -eq 2 ] || fail "commit-msg on a missing file exits $rc, not 2"; ok
+
+# --- check-branch-name.sh --------------------------------------------------------------------
+while IFS='|' read -r want branch; do
+  if sh scripts/check-branch-name.sh "$branch" 2> /dev/null; then got=pass; else got=refuse; fi
+  [ "$got" = "$want" ] || fail "branch-name: '$branch' gave $got, expected $want"; ok
+done <<EOF
+pass|ci/365-l1-checks
+pass|feat/110-agent-trace-guard-for-all
+pass|main
+pass|release/1.2.0
+pass|release/v2.0.0-rc.1
+refuse|feat/110-one-two-three-four-five-six
+refuse|claude/ci-365-l1-checks-35155c
+refuse|feature/365-x
+refuse|ci/l1-checks
+refuse|ci/365-L1-checks
+refuse|ci/365-
+refuse|release/next
+refuse|master
+EOF
+rc=0; sh scripts/check-branch-name.sh a b > /dev/null 2>&1 || rc=$?
+[ "$rc" -eq 2 ] || fail "branch-name with two arguments exits $rc, not 2"; ok
+
+# --- rules recipe in a throwaway repo --------------------------------------------------------
+rules_repo="$work/rules"
+git init -q -b ci/365-l1-checks "$rules_repo"
+mkdir -p "$rules_repo/scripts" "$rules_repo/services/a" "$rules_repo/services/b"
+cp scripts/check-branch-name.sh "$rules_repo/scripts/"
+touch "$rules_repo/services/README.md" "$rules_repo/services/a/README.md" "$rules_repo/services/b/docker-compose.yml"
+git -C "$rules_repo" add -A
+rules() { just --justfile "$root/justfile" --working-directory "$rules_repo" rules > "$work/rules.log" 2>&1; }
+rules && fail "rules accepts a service without README.md"; ok
+grep -q 'without README.md: services/b$' "$work/rules.log" || fail "rules does not name the service without README.md"; ok
+touch "$rules_repo/services/b/README.md"
+rules && fail "rules accepts an untracked README.md"; ok
+git -C "$rules_repo" add services/b/README.md
+rules || fail "rules refuses a repo with a README.md per service"; ok
+git -C "$rules_repo" checkout -q -b claude/x-1a2b
+rules && fail "rules accepts a bad branch name"; ok
+git -C "$rules_repo" -c user.name=t -c user.email=t@t commit -q -m "chore: init"
+git -C "$rules_repo" checkout -q --detach
+rules || fail "rules refuses a detached HEAD"; ok
 
 # --- Hooks in a throwaway repo ---------------------------------------------------------------
 lefthook validate > /dev/null || fail "lefthook.yml is invalid"; ok
