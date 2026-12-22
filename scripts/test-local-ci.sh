@@ -20,7 +20,7 @@ n=0
 fail() { echo "FAIL $1" >&2; exit 1; }
 ok() { n=$((n + 1)); }
 
-for t in just lefthook gitleaks shellcheck yamllint markdownlint-cli2 typos git; do
+for t in just lefthook gitleaks shellcheck yamllint markdownlint-cli2 typos trivy git; do
   command -v "$t" > /dev/null || fail "$t not on PATH (run through mise x --)"
 done
 cd "$root"
@@ -30,7 +30,7 @@ for r in setup fast check gate merge qa-pi; do
   just --show "$r" > /dev/null 2>&1 || fail "recipe $r missing"; ok
 done
 deps=$(just --show check | sed -n 's/^check: *//p')
-for d in lint secrets test; do
+for d in lint secrets scan test; do
   printf '%s\n' "$deps" | grep -qw "$d" || fail "check lacks $d"; ok
 done
 just --show fast | grep -qF 'lefthook run pre-commit' || fail "fast does not run the pre-commit hook"; ok
@@ -86,6 +86,26 @@ run_gate && fail "gate runs on a dirty tree"; ok
 gate_repo 'image: popcorntv:${V:?set V}'
 run_gate && fail "gate passes with no image to scan"; ok
 grep -q '^attest' "$work/calls" && fail "gate attests without an image scan"; ok
+
+# --- Trivy scan of the repo files ----------------------------------------------------------
+# The real recipe runs in a throwaway folder: clean, then one HIGH misconfiguration, then one
+# secret; a bad file under .claude/worktrees (another branch's checkout) is skipped.
+scan_dir="$work/scan"
+mkdir -p "$scan_dir/.claude/worktrees/other"
+touch "$scan_dir/.trivyignore.yaml"
+scan() { just --justfile "$root/justfile" --working-directory "$scan_dir" scan > "$work/scan.log" 2>&1; }
+root_dockerfile='FROM alpine:3.20
+RUN apk add --no-cache curl' # no USER: runs as root, HIGH
+printf '%s\n' "$root_dockerfile" > "$scan_dir/.claude/worktrees/other/Dockerfile"
+scan || fail "scan refuses a clean folder or scans .claude/worktrees"; ok
+printf '%s\n' "$root_dockerfile" > "$scan_dir/Dockerfile"
+scan && fail "scan accepts a Dockerfile running as root"; ok
+grep -q 'DS-\?0*2' "$work/scan.log" || fail "scan refused the Dockerfile, but not for the root user"; ok
+rm "$scan_dir/Dockerfile"
+# The key is split so the repo's own gitleaks and Trivy scans do not flag this file.
+printf 'key = %s\n' "$(printf 'AKIA%s' 'Z3MX7LQPHT4VWKYB')" > "$scan_dir/creds.txt"
+scan && fail "scan accepts an AWS access key"; ok
+grep -qi 'aws-access-key-id' "$work/scan.log" || fail "scan refused creds.txt, but not for the key"; ok
 
 # --- service-images.sh -----------------------------------------------------------------------
 cat > "$work/compose.yml" <<'EOF'

@@ -31,13 +31,19 @@ secrets:
     gitleaks git --redact --no-banner .
     envs=$(git ls-files '.env*' '**/.env*' '*.env' '**/*.env' | grep -v '\.env\.example$' || true); [ -z "$envs" ] || { echo "secrets: tracked env file: $envs" >&2; exit 1; }
 
+# Trivy on the repo files: misconfigurations, then known CVEs and secrets; HIGH and CRITICAL only.
+# Nested agent worktrees (.claude/worktrees) are other branches, scanned from their own checkout.
+scan:
+    trivy config --quiet --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
+    trivy fs --quiet --scanners vuln,secret --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
+
 # Every test suite of the repo: the local CI wiring, then the backup scripts' suites
 test:
     sh scripts/test-local-ci.sh
     for t in $(git ls-files 'storage/tests/*-test.sh' 'services/*/tests/*-test.sh'); do bash "$t"; done
 
 # L1 — pre-push (< 3 min)
-check: lint secrets test
+check: lint secrets scan test
 
 # Signed note + commit status `gate` on the head SHA captured before the first check (ADR-0003);
 # the tree must be clean and the head pushed. Do not touch the tree meanwhile.
