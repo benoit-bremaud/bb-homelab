@@ -78,6 +78,8 @@ ouverte, l'inscrit dans le dépôt.
 8. **Surveillance** : la VM ne peut pas joindre Uptime Kuma. Une tâche
    de l'hôte Proxmox vérifie l'unité et pousse vers un moniteur dédié,
    avec les mêmes conditions que sur le Pi (active, sans redémarrage).
+   Le chemin du Lenovo vers le Pi n'est pas ouvert à ce jour : il est à
+   choisir, à ouvrir et à tester avant la bascule.
 
 9. **Bascule** : le Pi reste en service jusqu'à 7 jours sans alerte de
    ce moniteur. Ensuite, le service, son jeton et son moniteur sont
@@ -102,7 +104,7 @@ restent en vigueur, dans la VM.
 - Un système de plus à mettre à jour.
 - Budget du Lenovo : hôte 3, cette VM 6 et le runner 4 font 13 Gio sur
   15 utilisables. Penpot (3) et SonarQube (4) attendent l'ajout de
-  mémoire.
+  mémoire (ordre choisi par le propriétaire le 2026-12-23, #288).
 - Deux sessions actives se partagent 4,5 Gio, le même UID, le même
   dossier et le même `HOME` : l'une peut gêner l'autre ou lui laisser
   une configuration piégée (hooks, serveurs MCP). L'ADR 0015 acceptait
@@ -113,9 +115,8 @@ restent en vigueur, dans la VM.
 - Le NAT et le pare-feu du pont s'ajoutent à la configuration de l'hôte ;
   leur bon fonctionnement ensemble reste à tester.
 - Le jeton claude.ai reste lisible par les sessions et peut sortir par
-  les domaines permis. La règle de l'ADR
-  0015 s'étend à la VM : pas de Remote Control sur une machine qui porte
-  des dépôts employeur.
+  les domaines permis. La règle de l'ADR 0015 s'étend à la VM : pas de
+  Remote Control sur une machine qui porte des dépôts employeur.
 - Pendant la bascule, deux jetons existent, un sur chaque machine.
   Supprimer celui du Pi ne le révoque pas : la révocation n'est pas
   documentée.
