@@ -31,9 +31,10 @@ secrets:
     gitleaks git --redact --no-banner .
     envs=$(git ls-files '.env*' '**/.env*' '*.env' '**/*.env' | grep -v '\.env\.example$' || true); [ -z "$envs" ] || { echo "secrets: tracked env file: $envs" >&2; exit 1; }
 
-# It guards future Dockerfiles and lockfiles: the repo has none today, and Trivy has no compose check.
+# The scan guards future Dockerfiles and lockfiles: the repo has none today, and Trivy has no compose check.
 # Secrets are gitleaks' job (Trivy would also read a gitignored .env). Nested agent worktrees are
-# other branches, scanned from their own checkout. Needs the network once for the CVE database.
+# other branches, scanned from their own checkout. Needs the network when the cached CVE database is
+# missing or expired (about daily).
 # Trivy on the repo files: misconfigurations, then known CVEs; HIGH and CRITICAL only
 scan:
     trivy config --quiet --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .

@@ -3,7 +3,7 @@
 # stubbed tools, refuses a dirty tree, a Trivy failure and an empty image list, and attests the head
 # it captured; the hooks run the right checks and refuse a bad commit subject, a staged secret and
 # broken shell, YAML, Markdown, spelling and ADRs; the scan recipe refuses a misconfiguration and a
-# vulnerable dependency (Trivy needs its database: cached, or the network); the rules recipe,
+# vulnerable dependency (Trivy needs an up-to-date cached database, or the network); the rules recipe,
 # service-images.sh and the check-*.sh scripts hold their contracts.
 # attest.sh and merge-pr.sh are copies of ~/.claude/scripts, tested there.
 # Needs mise's pinned tools on PATH: `mise x -- sh scripts/test-local-ci.sh`.
