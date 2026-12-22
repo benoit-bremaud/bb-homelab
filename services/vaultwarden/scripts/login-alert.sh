@@ -3,7 +3,7 @@
 #
 # Counts the failed authentication lines Vaultwarden logs at ERROR level
 # (master password, access code, admin token or session, TOTP, email code,
-# recovery code, YubiKey, WebAuthn) over the last WINDOW, then reports to an Uptime Kuma Push monitor:
+# recovery code, YubiKey, WebAuthn, passkey login) over the last WINDOW, then reports to an Uptime Kuma Push monitor:
 #   - count <  THRESHOLD -> status=up   (heartbeat)
 #   - count >= THRESHOLD -> status=down (Kuma sends its notification)
 # A missing heartbeat (cron or script broken) also turns the monitor DOWN,
@@ -36,7 +36,7 @@ case "${WINDOW}" in ''|*[!0-9smh]*) die "WINDOW must match [0-9]+[smh]" ;; esac
 case "${KUMA_PUSH_URL}" in *[\"\\?]*|*$'\n'*) die "KUMA_PUSH_URL must have no query string or quotes" ;; esac
 
 # Vaultwarden 1.38.0 messages (ERROR level); re-check on every upgrade.
-PATTERN='Username or (password|access code) is incorrect|Invalid admin token|Invalid or expired admin JWT|Invalid TOTP code|Token is invalid!|Two-step token is invalid|Invalid Yubikey OTP|Credential not present|Can.t recover login challenge'
+PATTERN='Username or (password|access code) is incorrect|Invalid admin token|Invalid or expired admin JWT|Invalid TOTP code|Token is invalid!|Two-step token is invalid|Invalid Yubikey OTP|Credential not present|Can.t recover login challenge|Invalid credential\.'
 
 # grep -c exits 1 on zero matches; that is a valid result, not an error.
 logs="$(docker logs --since "${WINDOW}" "${CONTAINER}" 2>&1)" || die "cannot read logs of '${CONTAINER}'"

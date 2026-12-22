@@ -190,7 +190,8 @@ committer `.env`.
 - **Alerte sur les rafales d'échecs de connexion.**
   `scripts/login-alert.sh` compte, toutes les 5 minutes, les échecs
   (mot de passe maître, code d'accès, token ou session admin, TOTP,
-  code email, code de récupération, YubiKey, WebAuthn) dans les logs du
+  code email, code de récupération, YubiKey, WebAuthn, connexion par
+  passkey) dans les logs du
   conteneur et pousse vers une sonde Uptime Kuma de type Push :
   `up` sous le seuil (5 par défaut), `down` au-delà, et une absence de
   heartbeat passe aussi la sonde en `down`. URL de push dans

@@ -116,8 +116,8 @@ vulnerabilities:
     statement: >-
       Not reachable: the driver only resolves SRV records for a
       mongodb+srv:// connection (a Kuma MongoDB monitor or an n8n MongoDB
-      node); the homelab runs no MongoDB and holds no such connection.
-      Follow-up: #219.
+      node); the homelab runs no MongoDB, and n8n holds a Telegram
+      credential only (checked 2026-12-22). Follow-up: #219.
     expired_at: 2027-02-20
 
   # --- n8n 2.47.2 (Alpine 3.24) -------------------------------------------
@@ -128,7 +128,8 @@ vulnerabilities:
       Possibly reachable: Node bundles its own brotli, but libcurl (used by
       git, so a Git node pointed at a hostile server) and freetype (used by
       graphicsmagick) load the system library. Workflows only call known
-      hosts. Fixed in 2.49.9; renewed once, the upgrade is #371.
+      hosts. Fixed in 2.49.9; renewed once (#368), not renewable again:
+      the fix is the upgrade, #371.
     expired_at: 2027-01-21
   - id: CVE-2026-123158
     purls:
@@ -144,8 +145,6 @@ vulnerabilities:
       runs no sshd and publishes no SSH port. Fixed in 2.49.9, upgrade #371.
     expired_at: 2027-01-21
 
-  # --- Forgejo 15.0.14-rootless and Vaultwarden 1.38.0: clean (#368) ------
-
   # --- Immich v3.4.1 (not deployed, #224) ----------------------------------
   - id: CVE-2026-42216
     purls:
@@ -154,7 +153,8 @@ vulnerabilities:
       Reachable once deployed: immich-server decodes uploaded images, and a
       malformed EXR file leaks memory or crashes the worker. Immich is not
       deployed; v3.4.3 still ships it and the fix lands in a v4 major
-      upgrade. Do not deploy Immich on this waiver. Follow-up: #219.
+      upgrade. Gate only: the deploy stays suspended (ADR 0010, #368).
+      Follow-up: #219.
     expired_at: 2027-01-21
   - id: CVE-2026-42217
     purls:
