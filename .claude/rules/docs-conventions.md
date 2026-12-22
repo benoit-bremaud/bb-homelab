@@ -55,10 +55,11 @@ Five rules are enforced by CI (workflow `markdownlint.yml`):
 - `MD040` — fenced code blocks must declare a language
 - `MD041` — first non-frontmatter line must be a top-level heading
 
-Known false positives that CI tolerates but local CLI flags:
+Known false positives:
 
 - `MD060` (table column style) — newer CLI flags `|---|---|` dividers
-  even though they are valid Markdown
+  even though they are valid Markdown; disabled in
+  `.markdownlint-cli2.jsonc` since `just check` pins the newer CLI
 - `MD004` (list style) — a `+` at column 3 of a continuation line gets
   parsed as a sub-bullet marker; rewrite to keep `+` away from
   column-1 / column-3 positions
@@ -119,8 +120,8 @@ rule `MD042` (`no-empty-links`) only catches empty `[]()` link syntax,
 not whether `../../AGENTS.md` actually exists. Broken-link detection
 requires a dedicated tool like
 [`markdown-link-check`](https://github.com/tcort/markdown-link-check)
-or [`lychee`](https://github.com/lycheeverse/lychee). Until one is
-added to CI, verify links manually before commit.
+or [`lychee`](https://github.com/lycheeverse/lychee). `just check`
+runs `lychee --offline` on every push (exclusions in `lychee.toml`).
 
 For external links, prefer full URLs over redirects to avoid silent
 breakage when the redirect target changes.

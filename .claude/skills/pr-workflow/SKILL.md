@@ -76,15 +76,20 @@ nothing outside `docs/architecture/qa/**` and
 `docs/architecture/review-local.md`, it does not re-run the gate (any other
 file in it does).
 
-1. **Checks, full not partial**: `shellcheck`, `markdownlint-cli2`,
-   `yamllint`, `hadolint` (run in CI), plus `docker compose config`
-   and `caddy validate` for touched services (manual, not in CI).
+Steps 1, 3 and the scan of step 4 run in one command, on the pushed
+head: `SONAR_TOKEN="$(cat ~/.config/sonarqube/analysis-token)" mise x --
+just gate` (delegated to the `ci-runner` agent). It ends with the
+attestation of that SHA (signed note + commit status `gate`).
+
+1. **Checks, full not partial** (`just check`): `shellcheck`,
+   `markdownlint-cli2`, `yamllint`, `lychee --offline`,
+   `docker compose config --no-interpolate` for every service, the
+   wiring tests; `caddy validate` by hand when the Caddyfile changed.
 2. **Coverage**: tests N/A for pure infra/docs diffs (state it); doc
    coverage: every new or changed service has an up-to-date README.
-3. **Local SonarQube gate** passed on that SHA: from the repo root,
-   `SONAR_TOKEN="$(cat ~/.config/sonarqube/analysis-token)" sonar-scanner
-   -Dsonar.qualitygate.wait=true` → `QUALITY GATE STATUS: PASSED`
-   (global token, project `bb-homelab`; the server is not reachable from CI).
+3. **Local SonarQube gate** passed on that SHA → `QUALITY GATE STATUS:
+   PASSED` (global token, project `bb-homelab`); Trivy finds no unwaived
+   Critical CVE in the service images (`.trivyignore.yaml`).
 4. **Secrets**: `gitleaks` (full history, the repo is public), no
    tracked `.env` or `.env.*` except the `.env.example` templates
    (`git ls-files '.env*' '**/.env*' | grep -v '\.env\.example$'` must
@@ -120,7 +125,9 @@ Every merge on `main` requires all of the following, in order:
    > réponse inline, dans ce cas m'autorises-tu à merger cette PR ? »
 5. ✅ **User replies with explicit approval** ("ok", "ok merge",
    "merge it", "go ahead", etc.).
-6. ✅ **Only then**: `gh pr merge --squash --delete-branch`.
+6. ✅ **Only then**: `mise x -- just merge <n>`. It squashes only when
+   the head SHA carries the gate attestation; the merge hook refuses
+   `gh pr merge`, the API and any waiver in this repo.
 
 **Never use `--auto`, `--admin`, or any bypass flag** without explicit
 user request for that specific operation. Skipping any step is

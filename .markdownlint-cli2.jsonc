@@ -6,10 +6,12 @@
     "MD024": { "siblings_only": true }, // duplicate heading allowed in different sections (ADR pattern)
     "MD033": false,         // allow inline HTML for callouts later if needed
     "MD034": false,         // allow bare URLs (commit hashes, command examples)
-    "MD041": false          // first line not required to be H1 (frontmatter-friendly)
+    "MD041": false,         // first line not required to be H1 (frontmatter-friendly)
+    "MD060": false          // table column style: flags valid `|---|` dividers (docs-conventions.md)
   },
   "ignores": [
     "node_modules/**",
+    ".mise/**",
     ".git/**"
   ]
 }

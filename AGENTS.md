@@ -46,7 +46,7 @@ When adding something, ask: which layer does it belong to? If unclear, write an 
 ### Pre-push and pre-merge gates
 
 - **Before every push** (no trivial-diff exception): a local read-only review of `origin/main...HEAD`, findings classified Must / Should / Nice / Disagree, every Must Have fixed. Claude Code: command `/review-local`.
-- **Before every merge**, on the head SHA being merged, all green or no merge: (1) full checks — `shellcheck`, `markdownlint`, `yamllint`, `hadolint` (run in CI), plus `docker compose config` and `caddy validate` where touched (manual, not in CI); (2) coverage — N/A for pure infra/docs diffs, state it explicitly; doc coverage: every new service has a README; (3) local SonarQube gate (`sonar-scanner -Dsonar.qualitygate.wait=true`, project `bb-homelab`; the server is not reachable from CI); (4) `gitleaks` + manual diff read for secrets; (5) QA on the real artefact — see [docs/architecture/qa/](docs/architecture/qa/README.md).
+- **Before every merge**, on the pushed head SHA, all green or no merge: `mise x -- just gate` (§ 5) runs the full checks, the local SonarQube gate and Trivy on the service images, then attests that SHA (signed note + commit status `gate`). By hand on top: `caddy validate` where the Caddyfile changed; coverage N/A for infra/docs diffs, stated explicitly; every new service has a README; a manual diff read for secrets; QA on the real artefact — see [docs/architecture/qa/](docs/architecture/qa/README.md).
 - **Merge-approval question** (exact wording, only after CI, the local SonarQube gate and every open comment are verified): « J'ai contrôlé, et je te confirme que toute la CI est verte, SonarQube est lui aussi content, et tous les commentaires ouverts dans l'onglet conversation dans GitHub ont bel et bien eu une réponse inline, dans ce cas m'autorises-tu à merger cette PR ? »
 
 ### Chats and decisions
@@ -59,12 +59,12 @@ When adding something, ask: which layer does it belong to? If unclear, write an 
 - Open a PR with the template from CONTRIBUTING.md. End the body with `Closes #<issue>`.
 - Add the PR to the project board, assign labels, assignee, milestone — see the API recipe in the user's global instructions.
 - **Never merge autonomously.** Full gate:
-  1. All required CI checks green.
+  1. `just gate` attested on the head SHA, and the required CI checks green.
   2. Automated reviewer (Copilot) has **posted** its review (requested ≠ posted).
   3. Every review comment addressed inline with priority (Must / Should / Nice / Disagree).
   4. Present a merge-readiness summary to the human.
   5. Wait for explicit human approval.
-  6. Only then `gh pr merge --squash --delete-branch`.
+  6. Only then `mise x -- just merge <n>`: it squashes only when the head SHA carries the gate attestation (the merge hook refuses every other path).
 - Never use `--auto` or `--admin` unless the human explicitly asks.
 - Do not resolve review conversations programmatically — that is the human's action.
 
@@ -84,14 +84,17 @@ Eight workflows live in [.github/workflows/](.github/workflows/). Actions are pi
 
 Required on `main` (branch protection): `gitleaks`, `shellcheck`, `hadolint`, `markdownlint`, `yamllint`. Public-only (gated by visibility): `codeql`, `dependency-review`, `scorecard`.
 
-Run locally before pushing:
+Local CI (ADR 0016, `justfile`): the tools are pinned in `mise.toml` / `mise.lock`, the hooks in `lefthook.yml`.
 
 ```bash
-shellcheck bootstrap/*.sh services/**/scripts/*.sh
-npx -y markdownlint-cli2 '**/*.md'
-yamllint .
-hadolint services/**/Dockerfile   # when a Dockerfile exists
+mise x -- just setup   # once per clone: toolchain + git hooks
+mise x -- just fast    # L0, pre-commit: staged secrets, shellcheck, yamllint, markdownlint
+mise x -- just check   # L1, pre-push: the same on the whole repo, gitleaks on the full history, offline links, compose syntax, wiring tests
+mise x -- just gate    # L2, before every merge, on the pushed head: L1 + SonarQube + Trivy on the images, then the attestation
+mise x -- just merge <n>
 ```
+
+`just gate` needs `sonar-scanner` on `PATH` and `SONAR_TOKEN` set; the attestation is signed with the SSH key listed in `.github/allowed_signers`.
 
 Never skip a required check with `--no-verify`, `--admin`, or by editing branch protection. If a check flakes, fix the root cause.
 

@@ -98,8 +98,12 @@ rationale. Place new content in the layer it belongs to:
 
 - **Before every push**: local review of `origin/main...HEAD`, every
   Must Have fixed (no exception for small diffs).
-- **Before every merge**, on the head SHA: full linters and config
-  validation, doc coverage, local SonarQube gate, secrets scan, and a QA
-  pass with evidence in [docs/architecture/qa/](docs/architecture/qa/README.md).
+- **Before every merge**, on the pushed head SHA: `mise x -- just gate`
+  (linters, config validation, secrets scan on the full history, local
+  SonarQube gate, Trivy on the service images, then the signed
+  attestation), doc coverage, and a QA pass with evidence in
+  [docs/architecture/qa/](docs/architecture/qa/README.md). The merge
+  itself goes through `mise x -- just merge <n>`, which refuses a head
+  without the attestation.
 
 Details: [AGENTS.md](AGENTS.md) §4 and the `pr-workflow` skill.

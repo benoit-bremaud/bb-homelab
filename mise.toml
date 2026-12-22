@@ -1,0 +1,15 @@
+# Local CI toolchain (#171, ADR 0016). Install: `just setup`. Bump: edit the pin, then `mise lock`.
+# System tools stay outside mise: docker, ssh-keygen, sonar-scanner (skill infra-accounts).
+[tools]
+just = "1.60.0"
+lefthook = "2.3.3"
+gitleaks = "8.30.1"
+shellcheck = "0.12.0"
+trivy = "0.77.0"
+lychee = "0.24.2"
+"pipx:yamllint" = "1.38.0"
+"npm:markdownlint-cli2" = "0.25.0"
+node = "24"                  # runtime of markdownlint-cli2 only
+
+[settings]
+lockfile = true
