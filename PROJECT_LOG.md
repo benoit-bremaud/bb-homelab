@@ -2902,7 +2902,7 @@ was done and why, by date.
   `handle` or `route`, on every site. By default Caddy runs `handle`
   first, so PopCornTV skipped the filter. Exposure was limited: the ports
   are bound to loopback and the tailnet IP (#139), so it only let in the
-  Pi itself and the containers sharing a network with Caddy.
+  Pi itself and its containers.
 - **Test**: `services/caddy/tests/tailnet-filter-test.sh` runs the real
   Caddyfile in the pinned image, without network, and checks every site.
   It also checks that a runner refusal added to `tailnet_only` (#288)
