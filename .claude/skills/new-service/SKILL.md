@@ -197,6 +197,9 @@ Every site is tailnet-only (ADR 0009). Three edits, in this order:
    }
    ```
 
+   Before adding a `respond`, read the ordering rules at the top of the
+   Caddyfile (#329).
+
 A new network is only attached when the container is recreated (a
 Caddyfile reload is not enough). `docker compose up -d` detects the
 changed `networks:` and recreates Caddy by itself:

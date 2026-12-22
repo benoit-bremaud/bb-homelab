@@ -28,7 +28,7 @@ done
 cd "$root"
 
 # --- Recipes and their composition ----------------------------------------------------------
-for r in setup fast check gate merge qa-pi; do
+for r in setup fast check test-docker gate merge qa-pi; do
   just --show "$r" > /dev/null 2>&1 || fail "recipe $r missing"; ok
 done
 deps=$(just --show check | sed -n 's/^check: *//p')
@@ -39,9 +39,15 @@ just --show fast | grep -qF 'lefthook run pre-commit' || fail "fast does not run
 just --show merge | grep -qE "sh scripts/merge-pr.sh \{\{ ?quote\(pr\) ?\}\}" || fail "merge does not call merge-pr.sh"; ok
 just --show secrets | grep -qF 'gitleaks git --redact' || fail "secrets lacks gitleaks"; ok
 just --show lint | grep -qx ' *typos' || fail "lint lacks typos"; ok
-# Every test suite of the repo is reached by `just test`.
+# Every test suite of the repo is reached by `just test`, or by `just test-docker` when it needs
+# Docker: `check` must run without a Docker socket.
 tests=$(just --show test)
 printf '%s\n' "$tests" | grep -qF 'sh scripts/test-local-ci.sh' || fail "test lacks the wiring tests"; ok
+docker_test=services/caddy/tests/tailnet-filter-test.sh
+just --show test-docker | grep -qF "bash $docker_test" || fail "test-docker lacks $docker_test"; ok
+printf '%s\n' "$tests" | grep -qF "':!$docker_test'" || fail "just test runs the Docker test"; ok
+printf '%s\n' "$deps" | grep -qw test-docker && fail "check runs the Docker test"; ok
+grep -qx ' *run: mise x -- just test-docker' lefthook.yml || fail "pre-push lacks just test-docker"; ok
 for t in $(git ls-files '*-test.sh'); do
   case "$t" in storage/tests/*-test.sh|services/*/tests/*-test.sh) ;; *) fail "test suite $t not reached by just test" ;; esac
 done; ok
@@ -78,6 +84,7 @@ head=$(git -C "$work/g" rev-parse HEAD)
 run_gate || fail "gate fails with every tool green"; ok
 [ "$(tail -1 "$work/calls")" = "attest write gate $head" ] || fail "gate does not attest the captured head last"; ok
 [ "$(head -1 "$work/calls")" = "just check" ] || fail "gate does not run just check first"; ok
+grep -qx 'just test-docker' "$work/calls" || fail "gate does not run the Docker test"; ok
 grep -q '^trivy image .*--exit-code 1 .*caddy:2.11.8$' "$work/calls" || fail "gate does not scan the resolved image"; ok
 grep -q '^sonar-scanner -Dsonar.qualitygate.wait=true$' "$work/calls" || fail "gate does not wait for the quality gate"; ok
 TRIVY_FAIL=1 run_gate && fail "gate passes a Trivy failure"; ok

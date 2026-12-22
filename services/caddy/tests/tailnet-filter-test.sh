@@ -2,9 +2,10 @@
 #
 # Test of the tailnet filter (#329): runs the real Caddyfile in the pinned
 # Caddy image, in a throwaway container without network, and checks that every
-# site refuses a client outside the tailnet, that PopCornTV is unchanged for a
-# tailnet client, and that a second refusal added to `tailnet_only` (the CI
-# runner, docs/security/threat-model-forgejo-runner.md) reaches every site.
+# site refuses a client outside the tailnet except on its open paths, that a
+# tailnet client keeps its access, that the admin pages answer only the admin
+# PC, and that a second refusal added to `tailnet_only` (the CI runner,
+# docs/security/threat-model-forgejo-runner.md) reaches every site.
 # Needs bash and Docker (`bash services/caddy/tests/tailnet-filter-test.sh`).
 #
 # The client address is chosen by the address it connects to: each one sits on
@@ -18,6 +19,9 @@ CADDYFILE="${ROOT}/services/caddy/Caddyfile"
 IMAGE="$(sh "${ROOT}/scripts/service-images.sh" "${ROOT}/services/caddy/docker-compose.yml")"
 NAME="caddy-tailnet-filter-test-$$"
 OUTSIDE=127.0.0.1 TAILNET=100.64.0.10 TAILNET6=fd7a:115c:a1e0::10 RUNNER=100.64.0.99
+ADMIN=100.67.85.126 # the admin PC of the Caddyfile
+# Outside too: LAN, Docker, both edges of 100.64.0.0/10, private and global IPv6.
+FOREIGN="192.168.1.10 172.18.0.5 100.63.255.254 100.128.0.1 fd00::10 2001:db8::10"
 T="$(mktemp -d)"
 trap 'docker rm -f "${NAME}" > /dev/null 2>&1 || true; rm -rf "${T}"' EXIT
 
@@ -41,7 +45,7 @@ docker run -d --name "${NAME}" --network none --cap-add NET_ADMIN \
   --sysctl net.ipv6.conf.all.disable_ipv6=0 \
   -v "${CADDYFILE}:/etc/caddy/Caddyfile:ro" -v "${T}:/test:ro" -v "${T}/web:/srv/popcorntv-web:ro" \
   "${IMAGE}" sh -ec "
-    for a in ${TAILNET}/32 ${RUNNER}/32 10.203.60.3/32 ${TAILNET6}/128; do ip addr add \$a dev lo; done
+    for a in ${TAILNET} ${TAILNET6} ${RUNNER} ${ADMIN} ${FOREIGN} 10.203.60.3; do ip addr add \$a dev lo; done
     caddy run --config /test/api.Caddyfile &
     exec caddy run --config /etc/caddy/Caddyfile" > /dev/null
 
@@ -60,14 +64,19 @@ expect() {
 }
 
 SITES="$(docker exec "${NAME}" caddy adapt --config /etc/caddy/Caddyfile 2> /dev/null \
-  | grep -o '"host":\[[^]]*\]' | grep -o '"[^":]*\.[^":]*"' | tr -d '"' | sort -u)"
-[ -n "${SITES}" ] || fail "no site found in the Caddyfile"
+  | grep -o '"host":\[[^]]*\]' | grep -o '"[^":]*\.[^":]*"' | tr -d '"' | sort -u)" \
+  || fail "no site found in the Caddyfile"
 POP=popcorntv.bb-homelab.local
 grep -qx "${POP}" <<< "${SITES}" || fail "${POP} not found in the Caddyfile"
 
-# Ready once the certificates are issued and the API stub answers.
-for _ in $(seq 60); do
-  [ "$(request "${TAILNET}" "${POP}" /api/health)" = 200 ] && break
+# Ready once the API stub answers and every site has its certificate.
+ready() {
+  [ "$(request "${TAILNET}" "${POP}" /api/health)" = 200 ] || return 1
+  for site in ${SITES}; do [ "$(request "${OUTSIDE}" "${site}" /)" != 000 ] || return 1; done
+}
+for try in $(seq 60); do
+  ready && break
+  [ "${try}" -lt 60 ] || fail "Caddy not ready"
   sleep 0.25
 done
 
@@ -77,6 +86,28 @@ for site in ${SITES}; do
 done
 expect 403 "${OUTSIDE}" penpot.bb-homelab.local /mailpit # a redir
 pass "every site refuses a client outside the tailnet ($(wc -l <<< "${SITES}") sites)"
+
+for client in ${FOREIGN}; do expect 403 "${client}" "${POP}" /; done
+pass "LAN, Docker and other non-tailnet addresses are outside"
+
+for open in n8n/healthz jellyfin/health immich/api/server/ping status/api/entry-page \
+  status/api/push/token vaultwarden/alive home/api/healthcheck git/api/healthz penpot/readyz; do
+  expect 502 "${OUTSIDE}" "${open%%/*}.bb-homelab.local" "/${open#*/}"
+done
+pass "the open paths stay open outside the tailnet"
+
+for site in ${SITES}; do
+  [ "${site}" = "${POP}" ] || expect 502 "${TAILNET}" "${site}" /
+done
+pass "a tailnet client reaches every site"
+
+for path in vaultwarden/admin vaultwarden/admin/users penpot/mailpit penpot/mailpit/; do
+  expect 404 "${TAILNET}" "${path%%/*}.bb-homelab.local" "/${path#*/}"
+done
+expect 502 "${ADMIN}" vaultwarden.bb-homelab.local /admin
+expect 302 "${ADMIN}" penpot.bb-homelab.local /mailpit
+expect 502 "${ADMIN}" penpot.bb-homelab.local /mailpit/
+pass "the admin pages answer only the admin PC"
 
 for path in /index.html /nope /assets/app-1.js /assets/none.js /api /api/movies \
   '/api/x/..%2f..%2fetc' '/api/..%2fassets/app-1.js'; do
@@ -94,6 +125,7 @@ for client in "${TAILNET}" "${TAILNET6}"; do
   expect 404 "${client}" "${POP}" /nope not-found
   expect 404 "${client}" "${POP}" /nope "content-security-policy: default-src 'self'"
   expect 404 "${client}" "${POP}" '/api/..%2fassets/app-1.js' '{"error":"not_found"}'
+  expect 404 "${client}" "${POP}" '/api/x/..%2f..%2fetc' '{"error":"not_found"}'
 done
 pass "PopCornTV is unchanged for a tailnet client, IPv4 and IPv6"
 
