@@ -34,7 +34,7 @@ flowchart TB
         caddy["«artifact» caddy:2.11.8"]
       end
       subgraph netvw ["bb-homelab-proxy-vaultwarden"]
-        vw["«artifact» vaultwarden/server:1.37.5"]
+        vw["«artifact» vaultwarden/server:1.38.0"]
       end
       subgraph netn8n ["bb-homelab-proxy-n8n"]
         n8n["«artifact» n8nio/n8n"]
