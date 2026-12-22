@@ -74,16 +74,21 @@ résumées par leurs totaux, comme dans l'ADR 0013.
    | # | Manque | Mesure | Référence |
    | --- | --- | --- | --- |
    | 1 | Runner persistant, configuration implicite | Runner éphémère : enregistré avec `--ephemeral` et lancé par `forgejo-runner one-job`, relancé par un service ; `container.privileged: false`, `container.network: ""`, `container.valid_volumes: []`, `--memory` et `--cpus` dans `container.options`, `runner.capacity: 1`, `runner.timeout` court ; aucune session `docker login` sur l'hôte ; état Docker et cache du runner remis à zéro entre jobs, ou risque consigné | Forgejo (sécurité admin), CICD-SEC-5, exigence d'isolation de SLSA Build L3 |
-   | 2 | Forks et création de dépôts non bornés | `repository.ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT=false`, `repository.MAX_CREATION_LIMIT` fixé ; si les utilisateurs gardent le droit de créer des dépôts (limite ni `0` ni `-1`), `admin.DISABLE_REGULAR_ORG_CREATION=true` | Forgejo (sécurité admin), CICD-SEC-4 |
+   | 2 | Forks et création de dépôts non bornés | `repository.ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT=false`, `repository.MAX_CREATION_LIMIT` fixé ; si la limite est un nombre positif, `admin.DISABLE_REGULAR_ORG_CREATION=true` | Forgejo (sécurité admin), CICD-SEC-4 |
    | 3 | Commits non signés acceptés sur `main` | Protection de `main` : commits signés exigés, statuts de la CI et `gate` requis. Prérequis : clé de signature de l'instance (`[repository.signing]`), clé de signature et 2FA pour le compte bot qui fusionne | OWASP Cheat Sheet, CICD-SEC-1 |
    | 4 | Huit services épinglés par tag seul : caddy, forgejo, homepage, jellyfin, n8n et cloudflared, popcorntv, uptime-kuma, vaultwarden | Tag et digest pour chaque image publique, contrôle dans `just check` ; popcorntv, image locale, épinglée par digest à son déploiement | CICD-SEC-3, CICD-SEC-9 |
    | 5 | Pas de veille des failles de la forge, rétention des journaux d'audit et d'accès non fixée | Abonnement à `forgejo/security-announcements` ; rétention longue des journaux d'audit et d'accès, définie et consignée ; les journaux de jobs Actions gardent la rétention courte de l'ADR 0013 | CICD-SEC-7, CICD-SEC-10 |
    | 6 | SonarQube Community Build n'analyserait qu'une branche | À vérifier sur la version installée (#337) ; si confirmé, documenter que le scan d'une branche de pull request remplace l'analyse de `main`, et relancer `just gate` sur `main` après fusion | #337 |
 
-   Les autres risques du Top 10 OWASP CI/CD sont déjà couverts par
-   l'ADR 0013 : CICD-SEC-2 par le compte bot sans droits
-   d'administration et la 2FA, CICD-SEC-6 par l'absence de secret sur
-   la forge, CICD-SEC-8 par les actions épinglées par SHA et zizmor.
+   Les autres risques du Top 10 OWASP CI/CD :
+   - CICD-SEC-2 : compte bot sans droits d'administration (ADR 0013)
+     et 2FA du bot (manque 3) ;
+   - CICD-SEC-3 : en plus du manque 4, actions épinglées par SHA (#292)
+     et zizmor (ADR 0013) ;
+   - CICD-SEC-6 : aucun secret sur la forge (ADR 0013) ;
+   - CICD-SEC-8 : jetons des services tiers (Renovate #297, timer
+     d'alerte de l'ADR 0013) nommés, datés, aux droits minimaux, gardés
+     sur leur hôte seul.
 
    Le prérequis commun reste le `justfile` (#171) : sans lui, aucun
    étage n'existe.
@@ -92,8 +97,8 @@ résumées par leurs totaux, comme dans l'ADR 0013.
 
 **Positive:**
 
-- Chaque risque du Top 10 OWASP CI/CD a une mesure, ici ou dans
-  l'ADR 0013, ou une issue.
+- Chaque risque du Top 10 OWASP CI/CD a une mesure, ici, dans
+  l'ADR 0013 ou dans une issue.
 - SonarQube devient bloquant pour toute fusion qui suit `just merge`,
   sans qu'aucun jeton n'arrive sur la forge.
 - Un runner éphémère empêche un jeton de runner volé de récupérer
