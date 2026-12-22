@@ -37,10 +37,11 @@ scan:
     trivy config --quiet --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
     trivy fs --quiet --scanners vuln,secret --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
 
-# Repo rules: the branch name, then a README.md in every tracked service folder
+# Repo rules: the branch name, a README.md in every tracked service folder, the ADR format
 rules:
     sh scripts/check-branch-name.sh
     missing=$(for s in $(git ls-files 'services/*/*' | cut -d/ -f2 | sort -u); do git ls-files --error-unmatch "services/$s/README.md" > /dev/null 2>&1 || echo "services/$s"; done); [ -z "$missing" ] || { echo "rules: service without README.md:" $missing >&2; exit 1; }
+    sh scripts/check-adr.sh docs/decisions/[0-9][0-9][0-9][0-9]-*.md
 
 # Every test suite of the repo: the local CI wiring, then the backup scripts' suites
 test:

@@ -16,6 +16,9 @@ pre-commit:
       glob: "*.md"
     - name: typos
       run: mise x -- typos --force-exclude {staged_files}
+    - name: ADR format
+      run: sh scripts/check-adr.sh {staged_files}
+      glob: "docs/decisions/[0-9][0-9][0-9][0-9]-*.md"
 
 commit-msg:
   jobs:

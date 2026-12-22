@@ -37,6 +37,7 @@ just --show fast | grep -qF 'lefthook run pre-commit' || fail "fast does not run
 just --show merge | grep -qE "sh scripts/merge-pr.sh \{\{ ?quote\(pr\) ?\}\}" || fail "merge does not call merge-pr.sh"; ok
 just --show secrets | grep -qF 'gitleaks git --redact' || fail "secrets lacks gitleaks"; ok
 just --show lint | grep -qx ' *typos' || fail "lint lacks typos"; ok
+just --show rules | grep -qF 'sh scripts/check-adr.sh docs/decisions/[0-9][0-9][0-9][0-9]-*.md' || fail "rules lacks the ADR check"; ok
 # Every test suite of the repo is reached by `just test`.
 tests=$(just --show test)
 printf '%s\n' "$tests" | grep -qF 'sh scripts/test-local-ci.sh' || fail "test lacks the wiring tests"; ok
@@ -178,11 +179,47 @@ EOF
 rc=0; sh scripts/check-branch-name.sh a b > /dev/null 2>&1 || rc=$?
 [ "$rc" -eq 2 ] || fail "branch-name with two arguments exits $rc, not 2"; ok
 
+# --- check-adr.sh ----------------------------------------------------------------------------
+adr_dir="$work/adr"
+mkdir "$adr_dir"
+adr() { # adr <sed expression> -> exit status of check-adr.sh on a valid ADR edited by that expression
+  printf '%s\n' '# ADR 0042 — Good title' '' '- **Status**: Accepted' '- **Date**: 2026-12-22' '' \
+    '## Context' '' '```text' '## Refs' '```' '' '## Decision' '' '## Consequences' '' \
+    '## Alternatives considered' '' '## Refs' '' '## Rollback' > "$adr_dir/0042-good-title.md"
+  printf -- '- [0042 — Good title](0042-good-title.md)\n' > "$adr_dir/README.md"
+  sed -i "$1" "$adr_dir/0042-good-title.md" "$adr_dir/README.md"
+  sh scripts/check-adr.sh "$adr_dir/0042-good-title.md" 2> "$work/adr.err"
+}
+adr '' || fail "adr refuses a valid ADR"; ok
+while IFS='|' read -r edit reason; do
+  adr "$edit" && fail "adr accepts an ADR edited by: $edit"
+  grep -qF -- "$reason" "$work/adr.err" || fail "adr refused '$edit', but not for '$reason'"; ok
+done <<EOF
+s/^# ADR 0042/# ADR 0043/|line 1 is not
+s/^# ADR 0042 —/# ADR 0042 -/|line 1 is not
+s/Status/State/|line 3 is not
+s/2026-12-22/22\/12\/2026/|line 4 is not
+/^## Decision$/d|'## Decision' missing
+9s/.*/## Decision/;12s/.*/## Choice/|'## Decision' missing
+/^## Refs$/d|'## Refs' missing
+s/^## Context$/## Contexte/|'## Context' missing
+s/^## Consequences$/## Alternatives considered/|'## Consequences' missing
+s/(0042-good-title.md)/(0042-other.md)/|no link to 0042-good-title.md
+EOF
+cp "$adr_dir/0042-good-title.md" "$adr_dir/0042-Bad_Name.md"
+sh scripts/check-adr.sh "$adr_dir/0042-Bad_Name.md" 2> "$work/adr.err" && fail "adr accepts a bad file name"
+grep -qF 'file name is not' "$work/adr.err" || fail "adr refused a bad file name, but not for its name"; ok
+rc=0; sh scripts/check-adr.sh > /dev/null 2>&1 || rc=$?
+[ "$rc" -eq 2 ] || fail "adr without argument exits $rc, not 2"; ok
+rc=0; sh scripts/check-adr.sh "$adr_dir/0001-missing.md" > /dev/null 2>&1 || rc=$?
+[ "$rc" -eq 2 ] || fail "adr on an unreadable file exits $rc, not 2"; ok
+
 # --- rules recipe in a throwaway repo --------------------------------------------------------
 rules_repo="$work/rules"
 git init -q -b ci/365-l1-checks "$rules_repo"
-mkdir -p "$rules_repo/scripts" "$rules_repo/services/a" "$rules_repo/services/b"
-cp scripts/check-branch-name.sh "$rules_repo/scripts/"
+mkdir -p "$rules_repo/scripts" "$rules_repo/services/a" "$rules_repo/services/b" "$rules_repo/docs/decisions"
+cp scripts/check-branch-name.sh scripts/check-adr.sh "$rules_repo/scripts/"
+adr '' && cp "$adr_dir/0042-good-title.md" "$adr_dir/README.md" "$rules_repo/docs/decisions/"
 touch "$rules_repo/services/README.md" "$rules_repo/services/a/README.md" "$rules_repo/services/b/docker-compose.yml"
 git -C "$rules_repo" add -A
 rules() { just --justfile "$root/justfile" --working-directory "$rules_repo" rules > "$work/rules.log" 2>&1; }
@@ -192,6 +229,9 @@ touch "$rules_repo/services/b/README.md"
 rules && fail "rules accepts an untracked README.md"; ok
 git -C "$rules_repo" add services/b/README.md
 rules || fail "rules refuses a repo with a README.md per service"; ok
+sed -i 's/^## Refs$/## Links/' "$rules_repo/docs/decisions/0042-good-title.md"
+rules && fail "rules accepts a malformed ADR"; ok
+adr '' && cp "$adr_dir/0042-good-title.md" "$rules_repo/docs/decisions/"
 git -C "$rules_repo" checkout -q -b claude/x-1a2b
 rules && fail "rules accepts a bad branch name"; ok
 git -C "$rules_repo" -c user.name=t -c user.email=t@t commit -q -m "chore: init"
@@ -203,7 +243,7 @@ lefthook validate > /dev/null || fail "lefthook.yml is invalid"; ok
 repo="$work/repo"
 git init -q "$repo"
 cp lefthook.yml .yamllint.yaml .markdownlint-cli2.jsonc typos.toml mise.toml mise.lock "$repo/"
-mkdir "$repo/scripts" && cp scripts/check-commit-msg.sh "$repo/scripts/"
+mkdir "$repo/scripts" && cp scripts/check-commit-msg.sh scripts/check-adr.sh "$repo/scripts/"
 cd "$repo"
 # The hooks run `mise x --`, which reads this repo's pins; trust it for this run only.
 MISE_TRUSTED_CONFIG_PATHS="$repo"; export MISE_TRUSTED_CONFIG_PATHS
@@ -232,9 +272,11 @@ refused typo.md "$(printf '# Title\n\nTeh text.')" 'should be'; ok
 # typos skips the French docs that typos.toml excludes, even when passed by name.
 mkdir -p docs/decisions
 # The word is split so the repo's own typos scan does not flag this file.
-printf '# Titre\n\nTexte %s la page.\n' "s""ur" > docs/decisions/0099-fr.md
-git add docs/decisions/0099-fr.md
+printf '# Titre\n\nTexte %s la page.\n' "s""ur" > docs/decisions/notes-fr.md
+git add docs/decisions/notes-fr.md
 lefthook run pre-commit > /dev/null 2>&1 || fail "L0 checks a French doc that typos.toml excludes"; ok
-git rm -q --cached docs/decisions/0099-fr.md
+git rm -q --cached docs/decisions/notes-fr.md
+printf -- '- [0099](0099-x.md)\n' > docs/decisions/README.md
+refused docs/decisions/0099-x.md "$(printf '# ADR 0099 — X\n\n- **Status**: Accepted\n- **Date**: 2026-12-22\n\n## Context')" "'## Decision' missing"; ok
 
 echo "test-local-ci: $n checks passed"
