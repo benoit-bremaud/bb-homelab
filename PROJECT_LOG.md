@@ -2859,3 +2859,34 @@ was done and why, by date.
   `docs/architecture/review-local/2026-12-22-ci-365-l1-checks.md`.
 - **Follow-ups**: #375, #377, #378 (duplicate ADR numbers, scan comment).
 - **Refs**: #365, PR #376, #375, #377, #378, #262, ADR 0016
+
+### PR #380 merged: threat model of the Forgejo Actions runner (#283)
+
+- **Merge**: `d4ef1fb`, through `mise x -- just merge`, on the attested
+  head `59b6795`. The gate skipped the Trivy scan of the local popcorntv
+  image (#377); the owner approved the merge with that step named.
+- **What**: `docs/security/threat-model-forgejo-runner.md` (eight threats,
+  each control mapped to an issue, accepted risks, checks CK-1 to CK-10
+  before the pilot #293) and ADR 0017, which amends ADR 0013 decision 9
+  and refines ADR 0016 gap 1. Both `forgejo-ci` diagrams updated. Nothing
+  is installed yet.
+- **Owner decisions (MCDA)**: a timer on the Pi registers a single-use
+  runner per job and Proxmox restores the VM every night (405/500, the Pi
+  alone is the fallback at 400); runner cache off (480/500); hardened
+  protection of `main`, no auto-merge, signed note checked (390/500).
+- **Tested** on a throwaway Forgejo 15.0.14 with runner 13.3.0: a job
+  token forges the `gate` status, deletes unprotected branches and tags
+  and erases the signed note, but cannot push to a protected `main`,
+  merge or touch a protected tag. With an auto-merge scheduled by the
+  owner, forged statuses merged the pull request without any gate.
+- **Review**: automated review (Must Have): 3 in round 1 (nightly restore
+  an intruder could postpone, snapshot refresh that could capture an
+  intruder, stale sentence in ADR 0013), all fixed; push gate open from
+  round 2, confirmed in round 3. Report:
+  `docs/architecture/review-local/2026-12-22-docs-283-runner-threat-model.md`.
+- **Left open**: the administration path into the runner VM, the owner's
+  choice in #288.
+- **Follow-ups**: controls recorded as comments on #287, #288, #289, #290,
+  #293, #294, #311 and #329; #329 comes before the runner joins the
+  tailnet; #381 (tailnet visibility note).
+- **Refs**: #283, PR #380, #262, ADR 0013, ADR 0016, ADR 0017
