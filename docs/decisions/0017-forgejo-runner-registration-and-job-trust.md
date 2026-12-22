@@ -26,8 +26,10 @@ jetables, détaillés dans le
   `forgejo-cli actions register`, lancée sur l'hôte de la forge, ne
   demande aucun jeton.
 - Le jeton d'un job lancé depuis une branche du même dépôt a le droit
-  d'écriture, même avec `permissions: contents: read`. Il pousse des
-  branches et des tags et poste de faux statuts, `gate` compris.
+  d'écriture, même avec `permissions: contents: read`. Il pousse et
+  supprime des branches et des tags non protégés, supprime des releases,
+  écrase la note `refs/notes/gate` et poste de faux statuts, `gate`
+  compris.
 - Il ne peut ni pousser sur `main` protégée, ni fusionner. Mais une
   fusion automatique programmée par le propriétaire passe grâce à ces
   faux statuts.
@@ -56,14 +58,26 @@ Matrices MCDA : poids /100, notes 0–5, total /500.
      Sinon, il génère un secret, l'enregistre pour le dépôt avec
      `--ephemeral` et le passe par l'entrée standard, jamais en
      argument.
-   - Il dépose le secret par SSH, avec une clé limitée à cette seule
-     commande (`restrict,command=…`) et la clé d'hôte de la VM épinglée.
-     Il ne lit que le code de sortie : la VM n'est pas fiable.
+   - Vérification et dépôt passent par la même commande SSH imposée
+     (`restrict,command=…`) : elle dit si un runner attend, ou reçoit le
+     secret et lance `one-job`. La clé d'hôte de la VM est épinglée. Le Pi ne lit
+     que le code de sortie : la VM n'est pas fiable.
+   - La forge supprime les runners jamais utilisés :
+     `cron.cleanup_offline_runners` activé, avec
+     `GLOBAL_SCOPE_ONLY=false` et un `OLDER_THAN` court (#290). Par
+     défaut, ils restent enregistrés sans limite.
    - La politique du tailnet gagne une règle : Pi vers le tag du runner,
      port 22. Le tag garde sa seule sortie, le port 443 du Pi.
-   - Proxmox restaure chaque nuit un instantané propre, hors job en
-     cours. Le playbook refait l'instantané après chaque mise à jour de
-     la VM, sinon la restauration l'annulerait.
+   - Proxmox restaure un instantané propre chaque nuit à heure fixe,
+     **sans condition** : un job en cours est coupé. Attendre la fin d'un
+     job laisserait un intrus repousser la restauration.
+   - Une mise à jour de la VM suit toujours cet ordre : arrêter le timer,
+     restaurer l'instantané propre, mettre à jour, prendre le nouvel
+     instantané, relancer le timer. Un instantané pris sur une VM qui a
+     exécuté des jobs pourrait contenir un intrus.
+   - Le playbook entre dans la VM par un chemin d'administration à part,
+     ouvert depuis le PC du propriétaire, jamais depuis le Pi ni un job.
+     Le moyen est à choisir dans #288.
 
    Cette décision remplace la saisie manuelle du jeton (ADR 0013,
    décision 9). Le runner reste enregistré au niveau du dépôt.
@@ -114,6 +128,7 @@ Matrices MCDA : poids /100, notes 0–5, total /500.
 - Si le Pi ou le timer s'arrête, plus aucun runner n'est livré : les
   pull requests attendent. À surveiller (#303).
 - Un intrus dans la VM peut y rester jusqu'à la nuit.
+- Un run en cours à l'heure de la restauration est perdu et à relancer.
 - L'interdiction de la fusion automatique est une règle, pas un verrou
   de la forge : `just merge` devra la refuser (#311).
 - #294 prévoit d'activer le cache : à revoir selon la décision 2.
@@ -127,9 +142,9 @@ Matrices MCDA : poids /100, notes 0–5, total /500.
   jeton de propriétaire sur le Lenovo. Passe devant si le poids des
   dégâts double (410 contre 404).
 - **Même secret réactivé (365)** : un secret volé resterait utilisable.
-- **Identifiant d'enregistrement dans la VM** : éliminé, il serait dans
+- **D. Identifiant d'enregistrement dans la VM** : éliminé, il serait dans
   la zone non fiable.
-- **Saisie manuelle à chaque job** : éliminée, un geste par run.
+- **E. Saisie manuelle à chaque job** : éliminée, un geste par run.
 - **Outils dans l'image du job (460)** : image à refaire à chaque mise à
   jour d'outil. À reprendre si les runs deviennent lents.
 - **Cache intégré (340)** : il persiste dans la VM. Le runner sépare
@@ -154,8 +169,8 @@ Matrices MCDA : poids /100, notes 0–5, total /500.
 - [ADR 0016](0016-hardened-ci-baseline.md) — manque 1 précisé par cet
   ADR
 - Issues #287 (protection de `main`), #288 (VM et réseau), #289
-  (playbook et timer), #294 (caches), #303 (surveillance), #311
-  (`just merge` sur Forgejo)
+  (playbook et timer), #290 (réglages de la forge), #294 (caches), #303
+  (surveillance), #311 (`just merge` sur Forgejo)
 - [Forgejo v15 — Securing Forgejo Actions Deployments](https://forgejo.org/docs/v15.0/admin/actions/security/)
 - [Forgejo v15 — Registering runners](https://forgejo.org/docs/v15.0/admin/actions/registration/)
 - [forgejo-runner, pull request 1793](https://code.forgejo.org/forgejo/runner/pulls/1793)

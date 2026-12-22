@@ -8,6 +8,8 @@ Schéma de déploiement :
 [`08-deployment.md`](../../docs/architecture/diagrams/forgejo/08-deployment.md).
 Runner de CI (cible, non installé) :
 [`forgejo-ci/08-deployment.md`](../../docs/architecture/diagrams/forgejo-ci/08-deployment.md).
+Règles que ce runner devra respecter :
+[modèle de menaces](../../docs/security/threat-model-forgejo-runner.md).
 
 ## Stack
 

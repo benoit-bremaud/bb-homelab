@@ -76,15 +76,19 @@ flowchart TB
   timer -->|"docker exec : enregistre un runner éphémère"| fj
   timer -->|"SSH :22 (dépôt du secret, commande imposée)"| runner
   runner --->|"socket unix"| dockervm
-  vm -->|"HTTPS :443 (site de la forge seul)"| caddy
+  vm -->|"HTTPS :443 (forge)"| caddy
   vm -->|"HTTPS :443"| inet
-  vm -.->|"refusé : ACL du tailnet et refus Caddy"| others
+  vm -..->|"refusé"| others
   vm -.->|"refusé : pare-feu Proxmox"| lan
+  dev -->|"administration (chemin à choisir, #288)"| runner
 ```
 
 Légende :
 
 - flèche pleine = chemin autorisé, pointillé = chemin refusé ;
+- la VM ne joint les autres services du Pi ni par l'ACL du tailnet, ni
+  par Caddy, qui ne lui ouvre que le site de la forge ;
+- la flèche d'administration vise la VM entière, pas le seul runner ;
 - Proxmox VE et la VM sont des `«executionEnvironment»` ; leur
   stéréotype est ici, car Mermaid masque la seconde ligne du titre d'un
   cadre imbriqué ;
@@ -94,7 +98,9 @@ Légende :
   `git.bb-homelab.local` : sondage et résultat (runner), checkout avec
   le jeton du job (conteneur), images du registre Forgejo (démon
   Docker) ;
-- le socket unix du démon Docker n'est jamais monté dans un job.
+- le socket unix du démon Docker n'est jamais monté dans un job ;
+- l'hôte Proxmox est de confiance lui aussi : son pare-feu bloque
+  la VM vers ses propres ports d'administration.
 
 ## Notes
 
@@ -110,7 +116,9 @@ Légende :
 - **Nom et certificat de la forge** : le runner, le démon Docker et le
   conteneur du job doivent résoudre `git.bb-homelab.local` et faire
   confiance à l'autorité interne de Caddy (#289).
-- **Un seul port joignable dans la VM** : SSH, depuis le Pi seul. Les
+- **Administration de la VM** : le playbook y entre depuis le PC, par un
+  chemin distinct de la clé du Pi, à choisir dans #288.
+- **Un seul port joignable par le tailnet** : SSH, depuis le Pi seul. Les
   conteneurs de job ne joignent aucun port de la VM. Le serveur de cache
   du runner, actif par défaut, est désactivé (ADR 0017, décision 2).
 - **Identifiants présents dans la VM** : celui du runner et le jeton du
@@ -120,8 +128,9 @@ Légende :
   après son unique job. Un timer du Pi en enregistre un nouveau, avec un
   secret neuf qu'il dépose dans la VM. Le droit d'enregistrer ne quitte
   pas le Pi (ADR 0017, décision 1).
-- **Remise à zéro** : l'état Docker est purgé entre les jobs et Proxmox
-  restaure la VM chaque nuit (ADR 0017, décision 1).
+- **Remise à zéro** : l'état Docker est purgé entre les jobs (ADR 0016,
+  manque 1). Proxmox restaure la VM chaque nuit à heure fixe, même
+  pendant un job (ADR 0017, décision 1).
 - **Évolution prévue** : quand Forgejo migrera sur le Lenovo, le runner
   gardera sa VM dédiée et les verrous suivront la forge (ADR 0013,
   décision 7).

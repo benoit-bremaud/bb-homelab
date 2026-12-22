@@ -1,7 +1,7 @@
 # Security — bb-homelab host and network
 
-How the Raspberry Pi 5 host and its network are tested for security: the pentest plan, its
-rules of engagement, the dated reports and the threat models.
+How the Raspberry Pi 5 host, its network and the future CI runner are secured and tested: the
+pentest plan, its rules of engagement, the dated reports and the threat models.
 
 ## Scope split
 

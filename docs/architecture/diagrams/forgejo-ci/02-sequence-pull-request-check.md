@@ -36,6 +36,7 @@ sequenceDiagram
   participant DK as Démon Docker de la VM
   participant JB as Conteneur du job
 
+  Note over TM,RN: Seulement si aucun runner n'attend dans la VM
   TM->>FJ: enregistre un runner éphémère (secret neuf)
   FJ-->>TM: identifiant du runner
   TM->>RN: dépose le secret et lance one-job (SSH, commande imposée)
@@ -89,7 +90,8 @@ sequenceDiagram
   rien analyser.
 - **Jeton du job** : pour une branche du même dépôt, il a le droit
   d'écriture (testé le 2026-12-22, [modèle de menaces](../../../security/threat-model-forgejo-runner.md)).
-  Il peut poster un faux statut `gate`, mais ni pousser sur `main`
+  Il peut poster un faux statut `gate` et effacer la note signée, mais
+  ni la forger, ni pousser sur `main`
   protégée, ni fusionner. Une fusion automatique programmée passerait
   grâce à ce faux statut : elle est interdite (ADR 0017, décision 3).
 - **`pull_request_target` exclu** : il peut donner au job un jeton en

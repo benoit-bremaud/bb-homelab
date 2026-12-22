@@ -1,6 +1,6 @@
 # ADR 0016 — Socle de CI durci pour Forgejo
 
-- **Status**: Accepted
+- **Status**: Accepted (gap 1 refined by [ADR 0017](0017-forgejo-runner-registration-and-job-trust.md))
 - **Date**: 2026-12-21
 
 ## Context
@@ -79,6 +79,10 @@ résumées par leurs totaux, comme dans l'ADR 0013.
    | 4 | Huit services épinglés par tag seul : caddy, forgejo, homepage, jellyfin, n8n et cloudflared, popcorntv, uptime-kuma, vaultwarden | Tag et digest pour chaque image publique, contrôle dans `just check` ; popcorntv, image locale, épinglée par digest à son déploiement | CICD-SEC-3, CICD-SEC-9 |
    | 5 | Pas de veille des failles de la forge, rétention des journaux d'audit et d'accès non fixée | Abonnement à `forgejo/security-announcements` ; rétention longue des journaux d'audit et d'accès, définie et consignée ; les journaux de jobs Actions gardent la rétention courte de l'ADR 0013 | CICD-SEC-7, CICD-SEC-10 |
    | 6 | SonarQube Community Build n'analyserait qu'une branche | À vérifier sur la version installée (#337) ; si confirmé, documenter que le scan d'une branche de pull request remplace l'analyse de `main`, et relancer `just gate` sur `main` après fusion | #337 |
+
+   > Manque 1 précisé le 2026-12-22 : un timer du Pi enregistre et lance
+   > chaque runner, le cache est désactivé et la VM est restaurée chaque
+   > nuit ([ADR 0017](0017-forgejo-runner-registration-and-job-trust.md)).
 
    Les autres risques du Top 10 OWASP CI/CD :
    - CICD-SEC-2 : compte bot sans droits d'administration (ADR 0013)

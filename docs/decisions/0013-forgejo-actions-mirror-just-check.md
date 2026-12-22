@@ -1,6 +1,6 @@
 # ADR 0013 — Forgejo Actions comme miroir des recettes `just`
 
-- **Status**: Accepted
+- **Status**: Accepted (manual token entry of decision 9 superseded by [ADR 0017](0017-forgejo-runner-registration-and-job-trust.md))
 - **Date**: 2026-12-18
 
 ## Context
@@ -201,8 +201,9 @@ leurs totaux.
 - Une seule définition des contrôles : les recettes `just`, rejouées
   à l'identique en local et sur la forge.
 - Aucun secret de longue durée sur la forge : un workflow malveillant
-  ne voit que le jeton du job, valable le temps du run. L'identifiant
-  d'enregistrement du runner reste sur sa machine.
+  ne voit que le jeton du job, valable le temps du run. Le droit
+  d'enregistrer un runner reste sur le Pi : la VM ne reçoit qu'un secret à
+  usage unique ([ADR 0017](0017-forgejo-runner-registration-and-job-trust.md), 2026-12-22).
 - La dérive (liens, vulnérabilités) est vue chaque semaine, avec une
   alerte qui arrive.
 
