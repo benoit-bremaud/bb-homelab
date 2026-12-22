@@ -27,7 +27,7 @@ cat > "${T}/bin/docker" <<EOF
 echo "\$1" >> "${T}/calls"
 case "\$1" in
   ps) echo bb-homelab-svc ;;
-  pause) [ -z "\${SLOW_PAUSE:-}" ] || sleep 2
+  pause) [ -z "\${SLOW_PAUSE:-}" ] || { touch "${T}/pausing"; sleep 2; }
     [ -z "\${FAIL_PAUSE:-}" ] || { echo "timeout of 10s reached waiting for the cgroup to freeze" >&2; exit 1; } ;;
   unpause) [ -z "\${FAIL_UNPAUSE:-}" ] || exit 1 ;;
   restart) [ -z "\${FAIL_RESTART:-}" ] || exit 1 ;;
@@ -70,7 +70,7 @@ rm -f "${T}/calls"
 # Started directly (not through run) so the signal reaches the script itself.
 SLOW_PAUSE=1 PATH="${T}/bin:${PATH}" BACKUP_DIR="${T}/backups" \
   bash "${SCRIPT}" svc bb-homelab-svc /app/data > "${T}/out" 2>&1 &
-sleep 1
+until [ -f "${T}/pausing" ]; do sleep 0.1; done
 kill -TERM "$!"
 if wait "$!"; then fail "run succeeded although it was killed"; fi
 [ "$(calls)" = "ps pause unpause " ] || fail "unexpected calls after a signal during pause: $(calls)"
