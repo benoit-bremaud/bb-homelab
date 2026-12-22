@@ -59,7 +59,7 @@ flowchart LR
   dies, that heartbeat stops and Healthchecks.io alerts from off-site —
   the whole point of layer 2 (ADR 0004).
 - **Kuma watches itself through hc**: Kuma pings its own
-  Healthchecks.io check (`uptime-kuma-alive`) from an HTTP monitor. If
+  Healthchecks.io check (`bb-homelab/uptime-kuma-alive`) from an HTTP monitor. If
   Kuma freezes or stops, the pings stop and Healthchecks.io alerts — the
   only current way to catch a failure of the prober itself (incident 2026-12-16,
   #344).

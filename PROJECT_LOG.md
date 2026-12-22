@@ -2684,3 +2684,33 @@ was done and why, by date.
   (420) and a copy without pause (400). Setup and a "Kuma figé" runbook in
   `services/uptime-kuma/README.md`.
 - **Refs**: #344
+
+### PR #356 merged: Kuma watchdog live and tested (#344)
+
+- **Merge**: `de5997a`, owner waiver, no `just gate` in this repository
+  yet (#171).
+- **Verified on the Pi**: `git pull` to `de5997a`, the 5 backup-script
+  tests pass; a manual Kuma backup exits 0 with its heartbeat.
+- **Watchdog**: Healthchecks.io check `bb-homelab/uptime-kuma-alive`
+  (5 min period, 10 min grace) and Kuma HTTP monitor #24
+  `healthchecks-uptime-kuma-alive` (300 s, 2 retries, no notification).
+  Freeze test: `docker pause` at 14:41, Telegram alert at 14:55.
+- **Healthchecks.io cleanup**: new checks tick every integration by
+  default; email and native Telegram are now off on all 4 checks, only the
+  down-only webhook stays.
+- **Clearer alerts (owner decision, MCDA)**: Healthchecks.io webhook text
+  "PANNE + probable cause" (425) over adding an action line (405) and the
+  old text (345); Kuma message template that adapts its sentence to push
+  or HTTP monitors (415) over a plain title (395) and Kuma's default
+  (345). Both formats are in the Kuma README.
+- **Incident after the test**: after the 25 min pause, `docker unpause`
+  left Kuma refusing every push with HTTP 404
+  (`SQLITE_CONSTRAINT` on `stat_hourly`): about 50 min of false DOWN
+  alerts on the push monitors. `docker restart` fixed it; the README test
+  and runbook now say to restart, never unpause, after a long freeze.
+  Tracked in #362.
+- **Kuma cleanup**: monitors `ZZ-TEST-alerte` (old test, always down)
+  and `backup-jellyfin` (Jellyfin stopped, backup cron removed) deleted.
+- **Follow-ups**: #357 (same pause fix for n8n and Vaultwarden), #362,
+  home-infra-watchdog#21 and #22.
+- **Refs**: #344, PR #356, #362

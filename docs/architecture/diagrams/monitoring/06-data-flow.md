@@ -40,7 +40,7 @@ flowchart LR
   the password manager — never in git. Rotating it = re-issue via
   BotFather + update the webhook.
 - **Secret edge** (`kuma -.-> hc`): Kuma's liveness ping URL
-  (`uptime-kuma-alive`, #344) is a bearer secret: anyone holding it can
+  (`bb-homelab/uptime-kuma-alive`, #344) is a bearer secret: anyone holding it can
   fake pings. It lives in the Kuma database and the password manager —
   never in git.
 - **PII edge** (`bot -.-> phone`): the only quasi-personal datum is the
