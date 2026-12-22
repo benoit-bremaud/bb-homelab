@@ -59,12 +59,12 @@ When adding something, ask: which layer does it belong to? If unclear, write an 
 - Open a PR with the template from CONTRIBUTING.md. End the body with `Closes #<issue>`.
 - Add the PR to the project board, assign labels, assignee, milestone — see the API recipe in the user's global instructions.
 - **Never merge autonomously.** Full gate:
-  1. `just gate` attested on the head SHA, and the required CI checks green.
+  1. `just gate` attested on the head SHA.
   2. Automated reviewer (Copilot) has **posted** its review (requested ≠ posted).
   3. Every review comment addressed inline with priority (Must / Should / Nice / Disagree).
   4. Present a merge-readiness summary to the human.
   5. Wait for explicit human approval.
-  6. Only then `mise x -- just merge <n>`: it squashes only when the head SHA carries the gate attestation (the merge hook refuses every other path).
+  6. Only then `mise x -- just merge <n>`: it squashes only when the head SHA carries the gate attestation, and GitHub deletes the branch (`delete_branch_on_merge`). The user-level hook `~/.claude/hooks/gh-merge-gate.sh` refuses `gh pr merge` and the API once `scripts/attest.sh` is on `main`.
 - Never use `--auto` or `--admin` unless the human explicitly asks.
 - Do not resolve review conversations programmatically — that is the human's action.
 
@@ -80,9 +80,7 @@ Then append a dated entry to [PROJECT_LOG.md](PROJECT_LOG.md) referencing the PR
 
 ## 5. CI checks
 
-Eight workflows live in [.github/workflows/](.github/workflows/). Actions are pinned by SHA.
-
-Required on `main` (branch protection): `gitleaks`, `shellcheck`, `hadolint`, `markdownlint`, `yamllint`. Public-only (gated by visibility): `codeql`, `dependency-review`, `scorecard`.
+GitHub Actions is disabled: the files in [.github/workflows/](.github/workflows/) no longer run and go away with #314. Every check runs locally.
 
 Local CI (ADR 0016, `justfile`): the tools are pinned in `mise.toml` / `mise.lock`, the hooks in `lefthook.yml`.
 
@@ -139,7 +137,7 @@ There is no top-level `Makefile`, `package.json`, or build system — each servi
 
 - **Public repository (since 2026-06-16).** The Public Release Checklist in CONTRIBUTING.md (the source of truth) was satisfied before the flip. Every commit is now world-readable: a leaked secret is public immediately, so rotate-then-scrub is mandatory if one slips in.
 - **No secrets in git.** `.env` and `.env.*` are gitignored. `.env.example` carries placeholders only. Credentials for n8n workflows live in the n8n UI, not in `.env`.
-- **AI attribution: allowed, kept sober** (policy aligned on the global one, 2026-10-22). A `Co-Authored-By` trailer on commits and a "Generated with" footer on PR bodies are permitted. Docs, README, `PROJECT_LOG.md` and code comments carry no AI tool or brand names; reviewers appear as `automated review (X)`. Exceptions: see `.claude/rules/security-invariants.md`.
+- **AI attribution: none** (global no-AI-trace rule, aligned 2026-12-22). No `Co-Authored-By` AI trailer on commits or squash messages, no "Generated with" footer on PR or issue bodies; `just merge` filters the squash body. Docs, README, `PROJECT_LOG.md` and code comments carry no AI tool or brand names; reviewers appear as `automated review (X)`. Exceptions: see `.claude/rules/security-invariants.md`.
 - Never force-push to `main` or `master`. Never commit `.env`, `*.pem`, `*.key`, `*.crt`.
 
 ## 8. Image and tooling pins

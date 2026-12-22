@@ -1,8 +1,11 @@
 #!/bin/sh
-# Tests for the local CI wiring (#171): the tiers exist and compose (L2 runs L1, SonarQube, Trivy,
-# then the attestation on the captured head), lefthook.yml is valid, service-images.sh resolves
-# compose defaults, the commit-msg check accepts and refuses, and L0 refuses a staged secret.
+# Tests for the local CI wiring (#171): the recipes exist and compose; the gate body, run against
+# stubbed tools, refuses a dirty tree, a Trivy failure and an empty image list, and attests the head
+# it captured; the hooks run the right checks and refuse a bad commit subject, a staged secret and
+# broken shell, YAML and Markdown; service-images.sh and check-commit-msg.sh hold their contracts.
+# attest.sh and merge-pr.sh are copies of ~/.claude/scripts, tested there.
 # Needs mise's pinned tools on PATH: `mise x -- sh scripts/test-local-ci.sh`.
+# shellcheck disable=SC2016 # stubs, fixtures and recipe text hold literal $ on purpose
 set -eu
 # A hook (pre-push runs `just check`) exports these; they would aim git at the outer repo.
 # shellcheck disable=SC2046 # one variable name per word
@@ -17,9 +20,12 @@ n=0
 fail() { echo "FAIL $1" >&2; exit 1; }
 ok() { n=$((n + 1)); }
 
+for t in just lefthook gitleaks shellcheck yamllint markdownlint-cli2 git; do
+  command -v "$t" > /dev/null || fail "$t not on PATH (run through mise x --)"
+done
 cd "$root"
 
-# Tiers and their composition
+# --- Recipes and their composition ----------------------------------------------------------
 for r in setup fast check gate merge qa-pi; do
   just --show "$r" > /dev/null 2>&1 || fail "recipe $r missing"; ok
 done
@@ -27,53 +33,137 @@ deps=$(just --show check | sed -n 's/^check: *//p')
 for d in lint secrets test; do
   printf '%s\n' "$deps" | grep -qw "$d" || fail "check lacks $d"; ok
 done
-gate=$(just --show gate)
-for step in 'just check' 'sonar-scanner -Dsonar.qualitygate.wait=true' 'trivy image' 'git status --porcelain'; do
-  printf '%s\n' "$gate" | grep -qF -- "$step" || fail "gate lacks: $step"; ok
-done
-# shellcheck disable=SC2016 # the recipe's literal text, not an expansion
-[ "$(printf '%s\n' "$gate" | grep -v '^ *$' | tail -1 | sed 's/^ *//')" = 'sh scripts/attest.sh write gate "$head"' ] \
-  || fail "gate does not end with the attestation of the captured head"; ok
-lefthook validate > /dev/null || fail "lefthook.yml is invalid"; ok
+just --show fast | grep -qF 'lefthook run pre-commit' || fail "fast does not run the pre-commit hook"; ok
+just --show merge | grep -qE "sh scripts/merge-pr.sh \{\{ ?quote\(pr\) ?\}\}" || fail "merge does not call merge-pr.sh"; ok
+just --show secrets | grep -qF 'gitleaks git --redact' || fail "secrets lacks gitleaks"; ok
+# Every test suite of the repo is reached by `just test`.
+tests=$(just --show test)
+printf '%s\n' "$tests" | grep -qF 'sh scripts/test-local-ci.sh' || fail "test lacks the wiring tests"; ok
+for t in $(git ls-files '*-test.sh'); do
+  case "$t" in storage/tests/*-test.sh|services/*/tests/*-test.sh) ;; *) fail "test suite $t not reached by just test" ;; esac
+done; ok
 
-# service-images.sh: defaults resolved, digests and comments kept clean, variable images dropped
+# --- Gate body against stubbed tools ---------------------------------------------------------
+# The recipe body (after its shebang, dedented) runs in a throwaway repo where just, sonar-scanner,
+# trivy and attest.sh are stubs that log their calls.
+just --show gate | sed -n '/^ *#!/,$p' | sed '1d; s/^    //' > "$work/gate.sh"
+grep -q 'attest.sh write gate "$head"' "$work/gate.sh" || fail "gate body not extracted"; ok
+stub="$work/bin"
+mkdir "$stub"
+for t in just sonar-scanner trivy; do
+  printf '#!/bin/sh\necho "%s $*" >> "$CALLS"\n[ "%s" != trivy ] || [ -z "${TRIVY_FAIL:-}" ] || exit 1\n' "$t" "$t" > "$stub/$t"
+  chmod +x "$stub/$t"
+done
+gate_repo() { # gate_repo <compose image line> -> a fresh committed repo in $work/g
+  rm -rf "$work/g"
+  git init -q "$work/g"
+  mkdir -p "$work/g/scripts" "$work/g/services/x"
+  cp scripts/service-images.sh "$work/g/scripts/"
+  printf '#!/bin/sh\necho "attest $*" >> "$CALLS"\n' > "$work/g/scripts/attest.sh"
+  printf 'services:\n  x:\n    %s\n' "$1" > "$work/g/services/x/docker-compose.yml"
+  touch "$work/g/.trivyignore.yaml"
+  git -C "$work/g" add -A
+  git -C "$work/g" -c user.name=t -c user.email=t@t commit -q -m "chore: init"
+}
+run_gate() { # run_gate -> exit status of the gate body in $work/g, calls in $CALLS
+  CALLS="$work/calls"; export CALLS
+  : > "$CALLS"
+  (cd "$work/g" && PATH="$stub:$PATH" sh "$work/gate.sh" > /dev/null 2>&1)
+}
+gate_repo 'image: caddy:${TAG:-2.11.8}'
+head=$(git -C "$work/g" rev-parse HEAD)
+run_gate || fail "gate fails with every tool green"; ok
+[ "$(tail -1 "$work/calls")" = "attest write gate $head" ] || fail "gate does not attest the captured head last"; ok
+[ "$(head -1 "$work/calls")" = "just check" ] || fail "gate does not run just check first"; ok
+grep -q '^trivy image .*--exit-code 1 .*caddy:2.11.8$' "$work/calls" || fail "gate does not scan the resolved image"; ok
+grep -q '^sonar-scanner -Dsonar.qualitygate.wait=true$' "$work/calls" || fail "gate does not wait for the quality gate"; ok
+TRIVY_FAIL=1 run_gate && fail "gate passes a Trivy failure"; ok
+grep -q '^attest' "$work/calls" && fail "gate attests after a Trivy failure"; ok
+echo dirty > "$work/g/dirty.txt"
+run_gate && fail "gate runs on a dirty tree"; ok
+[ ! -s "$work/calls" ] || fail "gate ran a check on a dirty tree"; ok
+gate_repo 'image: popcorntv:${V:?set V}'
+run_gate && fail "gate passes with no image to scan"; ok
+grep -q '^attest' "$work/calls" && fail "gate attests without an image scan"; ok
+
+# --- service-images.sh -----------------------------------------------------------------------
 cat > "$work/compose.yml" <<'EOF'
 services:
   a:
-    image: caddy:${CADDY_IMAGE_TAG:-2.11.8}
+    image: zzz:1
   b:
-    image: "postgres:15.20@sha256:abc"  # pinned
+    image: caddy:${CADDY_IMAGE_TAG:-2.11.8}
   c:
+    image: 'caddy:${CADDY_IMAGE_TAG:-2.11.8}'
+  d:
+    image: "postgres:15.20@sha256:abc"  # pinned
+  e:
     image: popcorntv:${POPCORNTV_VERSION:?set POPCORNTV_VERSION}
 EOF
-got=$(sh scripts/service-images.sh "$work/compose.yml" | paste -sd' ' -)
-[ "$got" = "caddy:2.11.8 postgres:15.20@sha256:abc" ] || fail "service-images.sh gave: $got"; ok
-sh scripts/service-images.sh > /dev/null 2>&1 && fail "service-images.sh accepts no argument"; ok
+got=$(sh scripts/service-images.sh "$work/compose.yml" 2> "$work/err" | paste -sd' ' -)
+[ "$got" = "caddy:2.11.8 postgres:15.20@sha256:abc zzz:1" ] || fail "service-images.sh gave: $got"; ok
+grep -q 'skipped (unresolved variable): popcorntv' "$work/err" || fail "service-images.sh hides a skipped image"; ok
+rc=0; sh scripts/service-images.sh > /dev/null 2>&1 || rc=$?
+[ "$rc" -eq 2 ] || fail "service-images.sh without argument exits $rc, not 2"; ok
+rc=0; sh scripts/service-images.sh "$work/missing.yml" > /dev/null 2>&1 || rc=$?
+[ "$rc" -eq 2 ] || fail "service-images.sh on an unreadable file exits $rc, not 2"; ok
+real=$(sh scripts/service-images.sh services/*/docker-compose.yml 2> /dev/null)
+[ -n "$real" ] || fail "no image found in the real compose files"; ok
+printf '%s\n' "$real" | grep -q '\$' && fail "unresolved variable in the real images"; ok
 
-# commit-msg check
+# --- check-commit-msg.sh ---------------------------------------------------------------------
 msg="$work/msg"
-for good in 'ci(local): add a just gate recipe' 'fix!: drop the old path' 'Merge branch x'; do
-  printf '%s\n' "$good" > "$msg"
-  sh scripts/check-commit-msg.sh "$msg" 2> /dev/null || fail "commit-msg refuses: $good"; ok
-done
-for bad in 'Add a gate' 'feature: x' 'docs: ends with a period.'; do
-  printf '%s\n' "$bad" > "$msg"
-  sh scripts/check-commit-msg.sh "$msg" 2> /dev/null && fail "commit-msg accepts: $bad"; ok
-done
+long="feat: $(printf '%094d' 0)" # 100 characters
+while IFS='|' read -r want subject; do
+  printf '# comment\n\n%s\n' "$subject" > "$msg"
+  if sh scripts/check-commit-msg.sh "$msg" 2> /dev/null; then got=pass; else got=refuse; fi
+  [ "$got" = "$want" ] || fail "commit-msg: '$subject' gave $got, expected $want"; ok
+done <<EOF
+pass|ci(local): add a just gate recipe
+pass|feat(scope)!: drop the old path
+pass|Merge branch x
+pass|Revert "feat: x"
+pass|fixup! feat: x
+pass|$long
+refuse|${long}x
+refuse|Add a gate
+refuse|feature: x
+refuse|docs: ends with a period.
+refuse|feat(Scope): uppercase scope
+refuse|feat:
+EOF
+rc=0; sh scripts/check-commit-msg.sh "$work/none" 2> /dev/null || rc=$?
+[ "$rc" -eq 2 ] || fail "commit-msg on a missing file exits $rc, not 2"; ok
 
-# L0 in a throwaway repo: a clean staged file passes, a staged secret is refused
+# --- Hooks in a throwaway repo ---------------------------------------------------------------
+lefthook validate > /dev/null || fail "lefthook.yml is invalid"; ok
 repo="$work/repo"
 git init -q "$repo"
 cp lefthook.yml .yamllint.yaml .markdownlint-cli2.jsonc mise.toml mise.lock "$repo/"
 mkdir "$repo/scripts" && cp scripts/check-commit-msg.sh "$repo/scripts/"
 cd "$repo"
-mise trust -q . # the hooks run `mise x --`, which reads this repo's pins
+# The hooks run `mise x --`, which reads this repo's pins; trust it for this run only.
+MISE_TRUSTED_CONFIG_PATHS="$repo"; export MISE_TRUSTED_CONFIG_PATHS
+lefthook dump | grep -qF 'mise x -- just check' || fail "pre-push does not run just check"; ok
+printf 'ci: add a gate\n' > "$work/m"
+lefthook run commit-msg "$work/m" > /dev/null 2>&1 || fail "commit-msg hook refuses a good subject"; ok
+printf 'Add a gate\n' > "$work/m"
+lefthook run commit-msg "$work/m" > /dev/null 2>&1 && fail "commit-msg hook accepts a bad subject"; ok
 printf '# Title\n\nClean text.\n' > clean.md
 git add clean.md
 lefthook run pre-commit > /dev/null 2>&1 || fail "L0 refuses a clean staged file"; ok
-printf 'aws_secret_access_key = "%s"\n' "wJalrXUtnFEMI/K7MDENG/bPxRfiCYzEXAMPLEKEY9" > leak.txt
-printf 'AKIA%s\n' "Z3MX7LQPHT4VWKYB" >> leak.txt
-git add leak.txt
-lefthook run pre-commit > /dev/null 2>&1 && fail "L0 accepts a staged secret"; ok
+refused() { # refused <file> <content> <expected output fragment>: L0 refuses that staged file, for that reason
+  printf '%s\n' "$2" > "$1"
+  git add "$1"
+  if out=$(lefthook run pre-commit 2>&1); then fail "L0 accepts $1"; fi
+  printf '%s\n' "$out" | grep -qi -- "$3" || fail "L0 refused $1, but not for '$3'"
+  git rm -q --cached "$1"
+  rm "$1"
+}
+# The key is split so the repo's own gitleaks scan does not flag this file.
+refused leak.txt "$(printf 'AKIA%s' 'Z3MX7LQPHT4VWKYB')" 'leaks found'; ok
+refused bad.sh "$(printf '#!/bin/sh\necho $1')" 'SC2086'; ok
+refused bad.yml 'a: [1,' 'syntax error'; ok
+refused bad.md "$(printf '# T\n## Skipped blank line')" 'MD022'; ok
 
 echo "test-local-ci: $n checks passed"

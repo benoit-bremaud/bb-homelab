@@ -47,7 +47,8 @@ of file language.
 
 Linter: `markdownlint-cli2`, config in `.markdownlint-cli2.jsonc`.
 
-Five rules are enforced by CI (workflow `markdownlint.yml`):
+Every default rule runs in `just fast` and `just check`, except those
+disabled in the config; the five that matter most here:
 
 - `MD022` — blank lines around headings
 - `MD031` — blank lines around fenced code blocks
@@ -67,7 +68,7 @@ Known false positives:
 Before commit, run:
 
 ```bash
-npx -y markdownlint-cli2 --fix '**/*.md'
+mise x -- markdownlint-cli2 --fix "**/*.md"
 ```
 
 ## ADR pattern (Architectural Decision Records)

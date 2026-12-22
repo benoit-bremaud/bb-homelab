@@ -12,6 +12,7 @@
   "ignores": [
     "node_modules/**",
     ".mise/**",
+    ".claude/worktrees/**",  // other branches' checkouts, inside the main one
     ".git/**"
   ]
 }

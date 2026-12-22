@@ -16,3 +16,4 @@ ignore: |
   .git/
   node_modules/
   .mise/
+  .claude/worktrees/

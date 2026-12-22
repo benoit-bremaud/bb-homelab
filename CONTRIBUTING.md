@@ -34,10 +34,9 @@ Nobody (including admins) can:
 - Push directly to `main` — every change must go through a PR.
 - Force-push to `main` — history is immutable once merged.
 - Delete `main`.
-- Merge a PR unless **all 5 CI status checks** pass:
-  `Detect secrets` (gitleaks), `Lint shell scripts` (shellcheck),
-  `Lint Dockerfiles` (hadolint), `Lint Markdown` (markdownlint),
-  `Lint YAML` (yamllint).
+- Merge a PR without the `gate` attestation on its head SHA: the merge
+  goes through `mise x -- just merge <n>`. GitHub Actions is disabled,
+  so no hosted status check runs (ADR 0016).
 - Merge a PR whose branch is not up-to-date with `main` (strict mode).
 
 **Reviews**: an automated code reviewer is configured

@@ -101,9 +101,9 @@ attestation of that SHA (signed note + commit status `gate`).
 
 Every merge on `main` requires all of the following, in order:
 
-1. ✅ **All required CI checks green** (5 currently: `Detect secrets`,
-   `Lint shell scripts`, `Lint Dockerfiles`, `Lint Markdown`,
-   `Lint YAML`). SonarQube runs locally, not in CI (pre-merge step 3).
+1. ✅ **`just gate` attested on the head SHA** (signed note + commit
+   status `gate`, pre-merge gate above). GitHub Actions is disabled:
+   no hosted check runs (ADR 0016).
 2. ✅ **Automated reviewer posted its review** — requested ≠ posted.
    Wait until Copilot or codex has actually submitted a review on the
    final commit before continuing.
@@ -126,8 +126,11 @@ Every merge on `main` requires all of the following, in order:
 5. ✅ **User replies with explicit approval** ("ok", "ok merge",
    "merge it", "go ahead", etc.).
 6. ✅ **Only then**: `mise x -- just merge <n>`. It squashes only when
-   the head SHA carries the gate attestation; the merge hook refuses
-   `gh pr merge`, the API and any waiver in this repo.
+   the head SHA carries the gate attestation; GitHub then deletes the
+   branch (`delete_branch_on_merge`). The user-level merge hook
+   (`~/.claude/hooks/gh-merge-gate.sh`) refuses `gh pr merge` and the
+   API once `scripts/attest.sh` is on `main`; a `MERGE_GATE_WAIVER`
+   skips only its CI-status check, never the attestation.
 
 **Never use `--auto`, `--admin`, or any bypass flag** without explicit
 user request for that specific operation. Skipping any step is
