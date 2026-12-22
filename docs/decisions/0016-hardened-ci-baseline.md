@@ -138,6 +138,9 @@ résumées par leurs totaux, comme dans l'ADR 0013.
 ## Refs
 
 - Issue #349
+- Diagrammes (#282) :
+  [déploiement](../architecture/diagrams/forgejo-ci/08-deployment.md),
+  [contrôle d'une pull request](../architecture/diagrams/forgejo-ci/02-sequence-pull-request-check.md)
 - [ADR 0013](0013-forgejo-actions-mirror-just-check.md) — miroir
   Forgejo Actions, complété par cet ADR
 - [ADR 0011](0011-forgejo-git-forge.md) — Forgejo comme forge
