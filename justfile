@@ -1,5 +1,6 @@
-# Local CI (#171, ADR 0016, skill local-ci): L0 `fast` on commit, L1 `check` and
-# `test-docker` on push (`check` alone on Forgejo Actions later, #292), L2 `gate` before every merge, attested; `merge` refuses without it.
+# Local CI (#171, ADR 0016, skill local-ci): L0 `fast` on commit, L1 `check` and `test-docker` on
+# push (`check` alone on Forgejo Actions later, #292), L2 `gate` before every merge, attested;
+# `merge` refuses without it.
 # Run every recipe as `mise x -- just <recipe>` so the pinned tools of mise.toml are on PATH.
 # CI-only, kept on GitHub until #314: codeql, dependency-review, scorecard (they need GitHub).
 # ADR 0016 checks not here yet: image digest pinning (#352), actionlint and zizmor (#292),
