@@ -61,7 +61,7 @@ flowchart LR
 - **Kuma watches itself through hc**: Kuma pings its own
   Healthchecks.io check (`uptime-kuma-alive`) from an HTTP monitor. If
   Kuma freezes or stops, the pings stop and Healthchecks.io alerts — the
-  only way to catch a failure of the prober itself (incident 2026-12-16,
+  only current way to catch a failure of the prober itself (incident 2026-12-16,
   #344).
 - **Single alert sink**: every layer converges on one `bb-infra-alerts`
   bot. No layer talks to the user directly by another channel.

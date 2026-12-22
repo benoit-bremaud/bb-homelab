@@ -2669,8 +2669,13 @@ was done and why, by date.
   shows no OOM, USB reset or hung task, so what slowed the freeze is
   unknown (likely an SQLite write waiting on the USB HDD).
 - **Fix**: `appdata-backup.sh` now restarts the container when the pause
-  fails, then exits non-zero without archive or heartbeat, so the backup
-  push monitor alerts; covered by `storage/tests/appdata-backup-test.sh`.
+  or the unpause fails, then exits non-zero without archive or heartbeat,
+  so the backup push monitor alerts; a signal during the pause still
+  resumes the container. Covered by `storage/tests/appdata-backup-test.sh`.
+- **automated review (Must Have)**: the pause flag is set before
+  `docker pause`, so a signal during the pause cannot leave the container
+  paused. **(Should Have)**: restart on a failed unpause, health-log
+  runbook command, Kuma ping edge in the data-flow diagram, bot inventory.
 - **Watchdog (owner decision, MCDA)**: Kuma pings a new Healthchecks.io
   check `uptime-kuma-alive` through an HTTP monitor (470) over extending
   `home-infra-watchdog` service-checks (400), a new script in this

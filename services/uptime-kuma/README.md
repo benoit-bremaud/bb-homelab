@@ -110,7 +110,7 @@ Mise en place (une fois) :
    uniquement, comme les checks de `home-infra-watchdog`).
 2. Dans Kuma, créer un moniteur **HTTP(s)** `healthchecks-uptime-kuma-alive`
    vers l'URL de ping du check (`https://hc-ping.com/<uuid>`),
-   intervalle 300 s, 2 essais, **sans notification** : une panne de
+   intervalle 300 s, 2 essais, **sans notification** (décocher toute notification cochée par défaut) : une panne de
    Healthchecks.io ou du WAN ne doit pas envoyer d'alerte en double (le
    WAN est déjà couvert par `wan-monitor`).
 
@@ -119,7 +119,7 @@ vit seulement dans la base Kuma et dans le gestionnaire de mots de
 passe, jamais dans git.
 
 Test : `docker pause bb-homelab-uptime-kuma`, attendre l'alerte Telegram
-(au plus 15 min), puis `docker unpause bb-homelab-uptime-kuma`.
+(environ 15 min), puis `docker unpause bb-homelab-uptime-kuma`.
 
 ## Runbook : Kuma figé
 
@@ -128,7 +128,7 @@ Symptômes : `status.bb-homelab.local` répond 502, `docker ps` montre
 
 ```bash
 docker inspect --format '{{.State.Status}} paused={{.State.Paused}} health={{.State.Health.Status}}' bb-homelab-uptime-kuma
-docker inspect --format '{{range .State.Health.Log}}{{.End}} {{.Output}}{{end}}' bb-homelab-uptime-kuma | tail -n 3
+docker inspect --format '{{range .State.Health.Log}}{{println .End .Output}}{{end}}' bb-homelab-uptime-kuma | grep -v '^$' | tail -n 3
 docker restart bb-homelab-uptime-kuma
 ```
 
