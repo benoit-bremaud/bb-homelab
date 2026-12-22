@@ -187,6 +187,10 @@ leurs totaux.
    jeton d'enregistrement est saisi par le propriétaire et n'est jamais
    commité.
 
+   > Saisie manuelle remplacée le 2026-12-22 : le Pi enregistre le
+   > runner à chaque job
+   > ([ADR 0017](0017-forgejo-runner-registration-and-job-trust.md)).
+
 ## Consequences
 
 **Positive:**
@@ -290,6 +294,8 @@ leurs totaux.
   [contrôle d'une pull request](../architecture/diagrams/forgejo-ci/02-sequence-pull-request-check.md)
 - [ADR 0011](0011-forgejo-git-forge.md) — décision 5 remplacée par cet
   ADR
+- [ADR 0017](0017-forgejo-runner-registration-and-job-trust.md) —
+  modifie la décision 9
 - [ADR 0014](0014-forgejo-role-against-github.md) — rôle de Forgejo
   face à GitHub
 - benoit-bremaud/agents-skills#564 — règle du 2026-11-22

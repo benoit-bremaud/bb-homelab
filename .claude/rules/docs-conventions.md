@@ -36,6 +36,8 @@ rules:
 - **Category C — workflow / audit artifacts : English**
   - `docs/architecture/review-local.md` and the `report.md` files under
     `docs/architecture/qa/` (generated in English by `/review-local`)
+  - `docs/security/` (pentest plan, reports, threat models), except
+    `AUDIT.md`, written in French
   - `CONTRIBUTING.md` (referenced from AGENTS.md, kept in sync with EN
     commit conventions)
   - `PROJECT_LOG.md` (references EN commit messages and PR titles;

@@ -144,6 +144,8 @@ résumées par leurs totaux, comme dans l'ADR 0013.
 - [ADR 0013](0013-forgejo-actions-mirror-just-check.md) — miroir
   Forgejo Actions, complété par cet ADR
 - [ADR 0011](0011-forgejo-git-forge.md) — Forgejo comme forge
+- [ADR 0017](0017-forgejo-runner-registration-and-job-trust.md) —
+  précise le manque 1 : réenregistrement du runner, cache désactivé
 - Issues #171 (`justfile`), #272 (activation), #287 (protection de
   branche), #289 (playbook du runner), #292 (workflow), #297 (Renovate),
   #311 (attestation et fusion par l'API Forgejo), #337 (SonarQube sur le
