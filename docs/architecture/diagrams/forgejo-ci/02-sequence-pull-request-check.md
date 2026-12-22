@@ -86,7 +86,7 @@ sequenceDiagram
   lui refuse. Supposer l'écriture jusqu'au test : le code d'une pull
   request pourrait alors pousser, voire poster le statut `gate` et
   fusionner sans `just merge` (#283, #292).
-- **`pull_request_target` exclu** : il donne toujours au job un jeton en
+- **`pull_request_target` exclu** : il peut donner au job un jeton en
   écriture et l'accès aux secrets.
 - **Runner suivant** : le relancer après la suppression demande un nouvel
   enregistrement, point ouvert décrit dans
