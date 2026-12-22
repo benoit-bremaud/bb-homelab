@@ -2822,8 +2822,8 @@ was done and why, by date.
 - **Review**: automated review (Must Have): 3 in round 1 (required `gate`
   status and signed commits missing, runner drawn as persistent, image
   Trivy scan listed as local only) and 2 in round 2 (job token rights,
-  place of the Caddy refusal), all fixed; push gate open in round 4.
-  Report:
+  place of the Caddy refusal), all fixed; push gate open from
+  round 3, confirmed in round 4. Report:
   `docs/architecture/review-local/2026-12-22-docs-282-model-forgejo-ci-runner.md`.
 - **Open risks, recorded on #283**: re-registration credential of the
   ephemeral runner, cache server open to jobs by default, job token
@@ -2831,5 +2831,5 @@ was done and why, by date.
   each other), Caddy refusal condition (#288).
 - **Follow-ups**: #283 (threat model) is next; ADR 0016 still says the
   Forgejo path of `attest.sh` and `just merge` awaits #311, but both
-  scripts already contain it.
-- **Refs**: #282, PR #373, #283, #288, #289, ADR 0013, ADR 0016
+  scripts already contain it; to settle in #311.
+- **Refs**: #282, PR #373, #283, #288, #289, #311, ADR 0013, ADR 0016
