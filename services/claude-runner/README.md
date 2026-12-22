@@ -3,7 +3,8 @@
 Exécute sur le Pi 5 les sessions Claude Code pilotées depuis le web, le
 mobile ou le bureau (`claude remote-control`, machine `bb-homelab`,
 issue #339). Les choix sont dans
-l'[ADR 0015](../../docs/decisions/0015-claude-code-remote-control.md),
+l'[ADR 0015](../../docs/decisions/0015-claude-code-remote-control.md)
+et l'[ADR 0017](../../docs/decisions/0017-claude-runner-two-sessions.md),
 l'architecture dans le
 [diagramme de déploiement](../../docs/architecture/diagrams/claude-runner/08-deployment.md).
 
@@ -36,8 +37,10 @@ de `claude-runner`), créée une fois à la main (étape 4).
   `/root`, le reste de `/srv`, `/mnt` (données des services), Docker et
   Tailscale sont masqués ; les processus des autres utilisateurs sont
   invisibles (`ProtectProc=invisible`).
-- **Sessions** : dans `/srv/claude-runner/work` seulement, une à la
-  fois (`--capacity 1`), visibles dans le seul compte du propriétaire.
+- **Sessions** : dans `/srv/claude-runner/work` seulement, deux à la
+  fois au plus (`--capacity 2` : une pour le propriétaire, une pour la
+  tâche programmée mensuelle), visibles dans le seul compte du
+  propriétaire.
 - **Dépôts** : aucun pour l'instant, ni jeton git ni accès GitHub ou
   Forgejo. Ajouter un dépôt est une étape séparée (issue dédiée).
 - **Aucun dépôt employeur** (`~/Documents/01_work`) sans l'accord de
@@ -98,7 +101,7 @@ Toutes les commandes se lancent sur le Pi, une à la fois, depuis
    Control?** :
 
    ```bash
-   sudo -u claude-runner -H env DISABLE_AUTOUPDATER=1 bash -c 'cd /srv/claude-runner/work && claude remote-control --name bb-homelab --capacity 1'
+   sudo -u claude-runner -H env DISABLE_AUTOUPDATER=1 bash -c 'cd /srv/claude-runner/work && claude remote-control --name bb-homelab --capacity 2'
    ```
 
    Ne lancer aucune session pendant cette étape (ni proxy ni filtre
@@ -256,5 +259,5 @@ ce dépôt. `/srv` n'entre pas dans la sauvegarde nocturne.
   normal, `Restart=always` le relance au bout de 30 s.
 - `403` dans `journalctl -u tinyproxy` : un domaine manque à la liste
   blanche ; l'ajouter dans `tinyproxy-filter` par PR, jamais en direct.
-- `memory is running out` : la session approche `MemoryMax`. Lenteur
+- `memory is running out` : les sessions approchent `MemoryMax`. Lenteur
   au-delà de 1,5 Gio (`MemoryHigh`, sans swap), processus tué à 2 Gio.

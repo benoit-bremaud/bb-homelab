@@ -26,3 +26,4 @@ decision is reversed, write a new ADR that supersedes the previous one.
 - [0014 — Role of Forgejo against GitHub](0014-forgejo-role-against-github.md)
 - [0015 — Claude Code Remote Control under a dedicated systemd user](0015-claude-code-remote-control.md)
 - [0016 — Hardened CI baseline for Forgejo](0016-hardened-ci-baseline.md)
+- [0017 — Two Remote Control sessions at a time](0017-claude-runner-two-sessions.md)
