@@ -82,9 +82,11 @@ just gate` (delegated to the `ci-runner` agent). It ends with the
 attestation of that SHA (signed note + commit status `gate`).
 
 1. **Checks, full not partial** (`just check`): `shellcheck`,
-   `markdownlint-cli2`, `yamllint`, `lychee --offline`,
-   `docker compose config --no-interpolate` for every service, the
-   wiring tests; `caddy validate` by hand when the Caddyfile changed.
+   `markdownlint-cli2`, `yamllint`, `lychee --offline`, `typos`,
+   `docker compose config --no-interpolate` for every service,
+   `trivy config` and `trivy fs`, the branch name, a README per
+   service, the ADR format, the wiring tests; `caddy validate` by hand
+   when the Caddyfile changed.
 2. **Coverage**: tests N/A for pure infra/docs diffs (state it); doc
    coverage: every new or changed service has an up-to-date README.
 3. **Local SonarQube gate** passed on that SHA → `QUALITY GATE STATUS:

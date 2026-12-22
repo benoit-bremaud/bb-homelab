@@ -37,6 +37,8 @@ just --show fast | grep -qF 'lefthook run pre-commit' || fail "fast does not run
 just --show merge | grep -qE "sh scripts/merge-pr.sh \{\{ ?quote\(pr\) ?\}\}" || fail "merge does not call merge-pr.sh"; ok
 just --show secrets | grep -qF 'gitleaks git --redact' || fail "secrets lacks gitleaks"; ok
 just --show lint | grep -qx ' *typos' || fail "lint lacks typos"; ok
+# The justfile header lists the ADR 0016 checks still missing; the ones above must not be there.
+sed -n '1,/^set /p' justfile | grep -qiE 'typos|trivy config|branch name|readme per service|adr format' && fail "justfile header still lists a #365 check as missing"; ok
 just --show rules | grep -qF 'sh scripts/check-adr.sh docs/decisions/[0-9][0-9][0-9][0-9]-*.md' || fail "rules lacks the ADR check"; ok
 # Every test suite of the repo is reached by `just test`.
 tests=$(just --show test)

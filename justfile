@@ -3,7 +3,7 @@
 # Run every recipe as `mise x -- just <recipe>` so the pinned tools of mise.toml are on PATH.
 # CI-only, kept on GitHub until #314: codeql, dependency-review, scorecard (they need GitHub).
 # ADR 0016 checks not here yet: image digest pinning (#352), actionlint and zizmor (#292),
-# ansible-lint (#289); typos, Trivy config/fs, branch name, README per service, ADR format (#365).
+# ansible-lint (#289).
 
 set shell := ["sh", "-eu", "-c"]
 
