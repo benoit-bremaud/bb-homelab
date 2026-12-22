@@ -6,7 +6,7 @@ services:
     # LTS line, pinned. Bump deliberately via FORGEJO_IMAGE_TAG in .env,
     # after a backup: a database migration cannot be rolled back.
     # Rootless image: runs as uid 1000 with its own SSH server on 2222.
-    image: codeberg.org/forgejo/forgejo:${FORGEJO_IMAGE_TAG:-15.0.12-rootless}
+    image: codeberg.org/forgejo/forgejo:${FORGEJO_IMAGE_TAG:-15.0.14-rootless}
     container_name: bb-homelab-forgejo
     restart: unless-stopped
     # Same uid:gid as the host `benoit`, so backups and restores keep one

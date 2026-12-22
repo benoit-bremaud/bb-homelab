@@ -1,9 +1,9 @@
-# Accepted Critical findings on the service images (issue #201).
+# Accepted Critical findings on the service images (issues #201, #368).
 #
-# Scope: images pinned in services/*/docker-compose.yml, scanned with
+# Scope: images pinned in services/*/docker-compose.yml, scanned by `just gate` with
 #   trivy image --platform linux/arm64 --scanners vuln --severity CRITICAL \
 #     --ignore-unfixed --exit-code 1 --ignorefile .trivyignore.yaml <image>
-# Last triage: Trivy 0.76.1, vulnerability DB of 2026-11-05.
+# Last triage: Trivy 0.77.0, vulnerability DB of 2026-12-22 (#368).
 # Each entry is scoped to the exact package version (purl), so an image bump
 # that changes the package drops the waiver and forces a fresh triage.
 # Review every entry before its expiry (#219); remove it as soon as the
@@ -100,6 +100,26 @@ vulnerabilities:
       Follow-up: #219.
     expired_at: 2027-02-03
 
+  # --- Uptime Kuma 2.5.9-slim and n8n 2.47.2 (shared npm packages) --------
+  - id: CVE-2026-137199
+    purls:
+      - "pkg:npm/cross-spawn@7.0.6"
+    statement: >-
+      Not reachable: the command injection needs Windows batch files; both
+      images run Linux. Kuma 2.5.13 still ships it. Follow-up: #219.
+    expired_at: 2027-02-20
+  - id: CVE-2026-126837
+    purls:
+      - "pkg:npm/mongodb@4.17.2"
+      - "pkg:npm/mongodb@6.11.0"
+      - "pkg:npm/mongodb@6.21.0"
+    statement: >-
+      Not reachable: the driver only resolves SRV records for a
+      mongodb+srv:// connection (a Kuma MongoDB monitor or an n8n MongoDB
+      node); the homelab runs no MongoDB, and n8n holds a Telegram
+      credential only (checked 2026-12-22). Follow-up: #219.
+    expired_at: 2027-02-20
+
   # --- n8n 2.47.2 (Alpine 3.24) -------------------------------------------
   - id: CVE-2026-111497
     purls:
@@ -108,6 +128,141 @@ vulnerabilities:
       Possibly reachable: Node bundles its own brotli, but libcurl (used by
       git, so a Git node pointed at a hostile server) and freetype (used by
       graphicsmagick) load the system library. Workflows only call known
-      hosts. Short expiry: weekly n8n releases should rebuild on
-      brotli-libs 1.2.1-r0. Follow-up: #219.
-    expired_at: 2026-12-05
+      hosts. Fixed in 2.49.9; renewed once (#368), not renewable again:
+      the fix is the upgrade, #371.
+    expired_at: 2027-01-21
+  - id: CVE-2026-123158
+    purls:
+      - "pkg:apk/alpine/openssh@10.3_p1-r1?arch=aarch64&distro=3.24"
+      - "pkg:apk/alpine/openssh-client-common@10.3_p1-r1?arch=aarch64&distro=3.24"
+      - "pkg:apk/alpine/openssh-client-default@10.3_p1-r1?arch=aarch64&distro=3.24"
+      - "pkg:apk/alpine/openssh-keygen@10.3_p1-r1?arch=aarch64&distro=3.24"
+      - "pkg:apk/alpine/openssh-server@10.3_p1-r1?arch=aarch64&distro=3.24"
+      - "pkg:apk/alpine/openssh-server-common@10.3_p1-r1?arch=aarch64&distro=3.24"
+      - "pkg:apk/alpine/openssh-sftp-server@10.3_p1-r1?arch=aarch64&distro=3.24"
+    statement: >-
+      Not reachable: a password authentication bypass in sshd; the container
+      runs no sshd and publishes no SSH port. Fixed in 2.49.9, upgrade #371.
+    expired_at: 2027-01-21
+
+  # --- Immich v3.4.1 (not deployed, #224) ----------------------------------
+  - id: CVE-2026-42216
+    purls:
+      - "pkg:deb/debian/libopenexr-3-1-30@3.1.13-2?arch=arm64&distro=debian-13.7"
+    statement: >-
+      Reachable once deployed: immich-server decodes uploaded images, and a
+      malformed EXR file leaks memory or crashes the worker. Immich is not
+      deployed; v3.4.3 still ships it and the fix lands in a v4 major
+      upgrade. Gate only: the deploy stays suspended (ADR 0010, #368).
+      Follow-up: #219.
+    expired_at: 2027-01-21
+  - id: CVE-2026-42217
+    purls:
+      - "pkg:deb/debian/libopenexr-3-1-30@3.1.13-2?arch=arm64&distro=debian-13.7"
+    statement: >-
+      Reachable once deployed: same library and exposure as CVE-2026-42216.
+      Immich is not deployed. Follow-up: #219.
+    expired_at: 2027-01-21
+  - id: CVE-2026-63374
+    purls:
+      - "pkg:pypi/anyio@4.2.0"
+    statement: >-
+      Low risk: immich-machine-learning only opens TLS connections to
+      download models from a fixed ASCII host (Hugging Face); the IDN
+      spoofing needs an attacker-chosen hostname. Not deployed; v3.4.3
+      still ships it. Follow-up: #219.
+    expired_at: 2027-01-21
+  - id: CVE-2026-144304
+    purls:
+      - "pkg:pypi/certifi@2026.6.17"
+    statement: >-
+      Low risk: a CA bundle that still trusts eMudhra intermediates, used
+      only for the model download from Hugging Face. Not deployed; v3.4.3
+      still ships it. Follow-up: #219.
+    expired_at: 2027-01-21
+
+  # --- Immich Postgres 14-vectorchord0.4.3-pgvectors0.2.0 (not deployed) ---
+  # Latest digest of this tag; newer tags change the vector extension.
+  - id: CVE-2026-33845
+    purls:
+      - "pkg:deb/debian/libgnutls30@3.7.9-2%2Bdeb12u5?arch=arm64&distro=debian-12.11"
+    statement: >-
+      Not reachable: DTLS denial of service; Postgres links OpenSSL, not
+      GnuTLS, and serves only the internal immich network. Follow-up: #219.
+    expired_at: 2027-02-20
+  - id: CVE-2026-42010
+    purls:
+      - "pkg:deb/debian/libgnutls30@3.7.9-2%2Bdeb12u5?arch=arm64&distro=debian-12.11"
+    statement: >-
+      Not reachable: GnuTLS username handling (SRP/PSK); no GnuTLS server
+      runs in the container. Follow-up: #219.
+    expired_at: 2027-02-20
+  - id: CVE-2026-31789
+    purls:
+      - "pkg:deb/debian/libssl3@3.0.17-1~deb12u2?arch=arm64&distro=debian-12.11"
+      - "pkg:deb/debian/openssl@3.0.17-1~deb12u2?arch=arm64&distro=debian-12.11"
+    statement: >-
+      Not reachable: affects 32-bit builds only (image is arm64), and the
+      database takes no client certificates. Follow-up: #219.
+    expired_at: 2027-02-20
+  - id: CVE-2026-13221
+    purls:
+      - "pkg:deb/debian/libperl5.36@5.36.0-7%2Bdeb12u2?arch=arm64&distro=debian-12.11"
+      - "pkg:deb/debian/perl@5.36.0-7%2Bdeb12u2?arch=arm64&distro=debian-12.11"
+      - "pkg:deb/debian/perl-base@5.36.0-7%2Bdeb12u2?arch=arm64&distro=debian-12.11"
+      - "pkg:deb/debian/perl-modules-5.36@5.36.0-7%2Bdeb12u2?arch=all&distro=debian-12.11"
+    statement: >-
+      Not reachable: no Perl process runs in the container (no plperl in
+      use). Follow-up: #219.
+    expired_at: 2027-02-20
+  - id: CVE-2026-42496
+    purls:
+      - "pkg:deb/debian/libperl5.36@5.36.0-7%2Bdeb12u2?arch=arm64&distro=debian-12.11"
+      - "pkg:deb/debian/perl@5.36.0-7%2Bdeb12u2?arch=arm64&distro=debian-12.11"
+      - "pkg:deb/debian/perl-base@5.36.0-7%2Bdeb12u2?arch=arm64&distro=debian-12.11"
+      - "pkg:deb/debian/perl-modules-5.36@5.36.0-7%2Bdeb12u2?arch=all&distro=debian-12.11"
+    statement: >-
+      Not reachable: Archive::Tar is never invoked at runtime.
+      Follow-up: #219.
+    expired_at: 2027-02-20
+  - id: CVE-2026-8376
+    purls:
+      - "pkg:deb/debian/libperl5.36@5.36.0-7%2Bdeb12u2?arch=arm64&distro=debian-12.11"
+      - "pkg:deb/debian/perl@5.36.0-7%2Bdeb12u2?arch=arm64&distro=debian-12.11"
+      - "pkg:deb/debian/perl-base@5.36.0-7%2Bdeb12u2?arch=arm64&distro=debian-12.11"
+      - "pkg:deb/debian/perl-modules-5.36@5.36.0-7%2Bdeb12u2?arch=all&distro=debian-12.11"
+    statement: >-
+      Not reachable: affects 32-bit builds only (image is arm64).
+      Follow-up: #219.
+    expired_at: 2027-02-20
+  - id: CVE-2023-24538
+    purls:
+      - "pkg:golang/stdlib@v1.18.2"
+    statement: >-
+      Not reachable: Go stdlib of gosu, which only drops privileges at
+      container start and never renders html/template. Follow-up: #219.
+    expired_at: 2027-02-20
+  - id: CVE-2023-24540
+    purls:
+      - "pkg:golang/stdlib@v1.18.2"
+    statement: >-
+      Not reachable: html/template in gosu, same as CVE-2023-24538.
+      Follow-up: #219.
+    expired_at: 2027-02-20
+  - id: CVE-2024-24790
+    purls:
+      - "pkg:golang/stdlib@v1.18.2"
+    statement: >-
+      Not reachable: net/netip in gosu, which handles no IP address.
+      Follow-up: #219.
+    expired_at: 2027-02-20
+
+  # --- gosu in Immich Postgres (Go 1.18.2) and Penpot postgres:15.20 (1.24.6)
+  - id: CVE-2025-68121
+    purls:
+      - "pkg:golang/stdlib@v1.18.2"
+      - "pkg:golang/stdlib@v1.24.6"
+    statement: >-
+      Not reachable: TLS session resumption in gosu, which opens no network
+      connection; postgres:15.20 is the latest 15.x. Follow-up: #219.
+    expired_at: 2027-02-20
