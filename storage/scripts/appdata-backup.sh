@@ -58,8 +58,17 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 
 log "pausing ${CONTAINER} and copying: $*"
+if ! docker pause "${CONTAINER}" >/dev/null; then
+  # A freeze that times out can leave the cgroup frozen while Docker still
+  # reports the container as running, so `docker unpause` is refused and the
+  # service hangs until restarted (#344). Restart it, then fail: no archive
+  # and no heartbeat tonight, so the backup push monitor alerts.
+  log "pause failed — restarting ${CONTAINER} so it is not left frozen"
+  docker restart "${CONTAINER}" >/dev/null \
+    || log "warning: restart failed — run: docker restart ${CONTAINER}"
+  die "pause of '${CONTAINER}' failed, no backup this run"
+fi
 PAUSED=true
-docker pause "${CONTAINER}" >/dev/null
 for path in "$@"; do
   dest="${TMP}/$(printf '%s' "${path#/}" | tr '/' '_')"
   mkdir -p "${dest}"

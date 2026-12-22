@@ -94,3 +94,47 @@ redémarrer les conteneurs qui en gardent une copie (ex.
 
 Sauvegarde nocturne et restauration : voir
 [storage/APPDATA-BACKUP.md](../../storage/APPDATA-BACKUP.md).
+
+## Surveillance de Kuma lui-même (#344)
+
+Kuma ne peut pas alerter sur sa propre panne. Il envoie donc lui-même un
+ping à un check Healthchecks.io (couche 2 de
+[l'ADR 0004](../../docs/decisions/0004-monitoring-architecture.md)) : si
+Kuma se fige ou s'arrête, les pings cessent et Healthchecks.io alerte
+depuis l'extérieur.
+
+Mise en place (une fois) :
+
+1. Dans Healthchecks.io, créer le check `uptime-kuma-alive` : période
+   5 min, grâce 10 min, intégration webhook `BB Infra Alerts` (panne
+   uniquement, comme les checks de `home-infra-watchdog`).
+2. Dans Kuma, créer un moniteur **HTTP(s)** `healthchecks-uptime-kuma-alive`
+   vers l'URL de ping du check (`https://hc-ping.com/<uuid>`),
+   intervalle 300 s, 2 essais, **sans notification** : une panne de
+   Healthchecks.io ou du WAN ne doit pas envoyer d'alerte en double (le
+   WAN est déjà couvert par `wan-monitor`).
+
+L'URL de ping est un secret (elle permet de simuler des pings) : elle
+vit seulement dans la base Kuma et dans le gestionnaire de mots de
+passe, jamais dans git.
+
+Test : `docker pause bb-homelab-uptime-kuma`, attendre l'alerte Telegram
+(au plus 15 min), puis `docker unpause bb-homelab-uptime-kuma`.
+
+## Runbook : Kuma figé
+
+Symptômes : `status.bb-homelab.local` répond 502, `docker ps` montre
+`(unhealthy)` ou `(Paused)`, `docker logs` ne bouge plus.
+
+```bash
+docker inspect --format '{{.State.Status}} paused={{.State.Paused}} health={{.State.Health.Status}}' bb-homelab-uptime-kuma
+docker inspect --format '{{range .State.Health.Log}}{{.End}} {{.Output}}{{end}}' bb-homelab-uptime-kuma | tail -n 3
+docker restart bb-homelab-uptime-kuma
+```
+
+`cannot exec in a paused container` dans le bilan de santé, alors que
+`paused=false`, signe un gel de cgroup resté en place après un
+`docker pause` en échec : `docker unpause` est refusé, seul
+`docker restart` débloque. Vérifier ensuite que l'interface répond et que
+les moniteurs Push repassent au vert, puis noter l'incident dans
+`PROJECT_LOG.md`.
