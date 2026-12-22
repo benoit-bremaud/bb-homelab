@@ -2900,7 +2900,9 @@ was done and why, by date.
 - **What**: the global option `order respond before redir` in the
   Caddyfile. The 403 of `tailnet_only` now runs before any `redir`,
   `handle` or `route`, on every site. By default Caddy runs `handle`
-  first, so PopCornTV answered clients outside the tailnet.
+  first, so PopCornTV skipped the filter. Exposure was limited: the ports
+  are bound to loopback and the tailnet IP (#139), so it only let in the
+  Pi itself and the containers sharing a network with Caddy.
 - **Test**: `services/caddy/tests/tailnet-filter-test.sh` runs the real
   Caddyfile in the pinned image, without network, and checks every site.
   It also checks that a runner refusal added to `tailnet_only` (#288)
@@ -2922,9 +2924,9 @@ was done and why, by date.
   in adversarial round 2 (ADR 0016 did not know the new recipe), all
   fixed; push gate open from round 3. Report:
   `docs/architecture/review-local/2026-12-22-fix-329-popcorntv-tailnet-filter.md`.
-- **Follow-ups**: in the popcorntv repository, the reference copy
-  `deploy/homelab/Caddyfile` should say that the site needs the global
-  option; its staging copy needs nothing. #288 is no longer blocked by
+- **Follow-ups**: popcorntv#560 (the reference copy
+  `deploy/homelab/Caddyfile` should name the global option), #384 (stale
+  Vaultwarden comment in the Caddyfile). #288 is no longer blocked by
   #329.
-- **Refs**: #329, PR #383, #255, #283, #288, #292, #377, ADR 0009,
-  ADR 0016
+- **Refs**: #329, PR #383, #127, #139, #255, #283, #288, #292, #377,
+  ADR 0009, ADR 0016, ADR 0017
