@@ -81,6 +81,22 @@ redémarrer les conteneurs qui en gardent une copie (ex.
 3. Brancher le canal de notification Telegram (token bot + chat ID
    depuis le gestionnaire de mots de passe). Le bot utilisé est
    `@bb_infra_alerts_bot`, voir [Bots Telegram](../../docs/telegram-bots.md).
+   Activer « Use custom message template », format « Plain Text », avec
+   ce modèle (panne ou rétablissement, phrase adaptée aux moniteurs Push ;
+   la dernière branche couvre le bouton Test et l'expiration de
+   certificat) :
+
+   ```liquid
+   {% if heartbeatJSON %}{% if heartbeatJSON.status == 1 %}✅ RÉTABLI — {{ name }}
+   {% if monitorJSON.type == "push" %}Le job envoie de nouveau son signal.{% else %}Le service répond de nouveau.{% endif %}{% else %}🔴 PANNE — {{ name }}
+   {% if monitorJSON.type == "push" %}Le job n'a pas envoyé son signal à temps (script en échec ou Pi arrêté).{% else %}Le service ne répond pas.{% endif %}
+   Détail : {{ heartbeatJSON.msg }}{% endif %}{% else %}ℹ️ {{ msg }}{% endif %}
+   ```
+
+   Le 2026-12-22, après l'incident `stat_hourly` (#362), aucun
+   rétablissement n'a été envoyé au redémarrage de Kuma : les pannes de
+   cet épisode n'avaient pas été enregistrées. Vérifier l'état dans
+   l'interface après un tel incident.
 
 ## Opérations
 
@@ -105,9 +121,17 @@ depuis l'extérieur.
 
 Mise en place (une fois) :
 
-1. Dans Healthchecks.io, créer le check `uptime-kuma-alive` : période
-   5 min, grâce 10 min, intégration webhook `BB Infra Alerts` (panne
-   uniquement, comme les checks de `home-infra-watchdog`).
+1. Dans Healthchecks.io, créer le check `bb-homelab/uptime-kuma-alive` :
+   période 5 min, grâce 10 min, intégration webhook `BB Infra Alerts`
+   seule (panne uniquement, comme les checks de `home-infra-watchdog`).
+   Healthchecks.io coche par défaut toutes les intégrations sur un
+   nouveau check : décocher l'e-mail et le Telegram natif dans la liste
+   des checks (le Telegram natif envoie aussi les rétablissements).
+   Corps de la requête « down » de ce webhook (seul le texte après
+   `text=` se modifie ; `%0A` est le saut de ligne) :
+   `chat_id=<id>&text=🔴 PANNE — $NAME%0APlus aucun signe de vie dans le délai prévu : service figé, arrêté ou Pi injoignable.`
+   Les noms de check ne doivent contenir ni `&`, ni `+`, ni `%`, qui
+   casseraient ce corps de requête.
 2. Dans Kuma, créer un moniteur **HTTP(s)** `healthchecks-uptime-kuma-alive`
    vers l'URL de ping du check (`https://hc-ping.com/<uuid>`),
    intervalle 300 s, 2 essais, **sans notification** (décocher toute notification cochée par défaut) : une panne de
@@ -119,7 +143,10 @@ vit seulement dans la base Kuma et dans le gestionnaire de mots de
 passe, jamais dans git.
 
 Test : `docker pause bb-homelab-uptime-kuma`, attendre l'alerte Telegram
-(environ 15 min), puis `docker unpause bb-homelab-uptime-kuma`.
+(environ 15 min), puis **`docker restart bb-homelab-uptime-kuma`** (pas
+`docker unpause`, voir le runbook). Pendant le gel, les jobs Push ne
+peuvent pas joindre Kuma : quelques fausses pannes Push arrivent juste
+après, c'est attendu.
 
 ## Runbook : Kuma figé
 
@@ -138,3 +165,11 @@ docker restart bb-homelab-uptime-kuma
 `docker restart` débloque. Vérifier ensuite que l'interface répond et que
 les moniteurs Push repassent au vert, puis noter l'incident dans
 `PROJECT_LOG.md`.
+
+Après un gel long, toujours redémarrer plutôt que `docker unpause` :
+Kuma 2.5.9 garde alors en mémoire des statistiques horaires désynchronisées
+de sa base, et chaque push échoue en 404 avec
+`SQLITE_CONSTRAINT: UNIQUE constraint failed: stat_hourly.monitor_id, stat_hourly.timestamp`
+(constaté le 2026-12-22 après 25 min de pause, suivi dans #362). Signe : pannes Push en
+série alors que les jobs tournent, et `curl: (22) … error: 404` dans
+leurs journaux.
