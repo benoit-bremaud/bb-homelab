@@ -1,8 +1,13 @@
 # typos config (#365, ADR 0016 decision 1). typos has no French dictionary, so the French docs
 # are excluded: Category A of .claude/rules/docs-conventions.md plus the other French files.
-# A new French document goes in this list; a new English one stays checked.
+# A new French document goes in this list. A folder pattern also skips the English files it holds.
 [files]
+ignore-hidden = false # read .claude/ and .github/ too, like the hook, which passes files by name
 extend-exclude = [
+  "/.git",
+  "/.mise/locks/",
+  "/.claude/worktrees/",
+  "/.claude/skills/new-service/SKILL.md", # holds a French README template
   "/README.md",
   "/ARCHITECTURE.md",
   "/bootstrap/*.md",

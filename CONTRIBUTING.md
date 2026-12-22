@@ -7,7 +7,8 @@ the public `impropedia` project so muscle memory transfers.
 
 1. Pick (or open) an issue. Discuss approach if not obvious.
 2. Branch from `main`: `<type>/<issue-number>-<slug>`
-   (e.g. `feat/12-deploy-jellyfin`, `chore/3-bootstrap-script`).
+   (e.g. `feat/12-deploy-jellyfin`, `chore/3-bootstrap-script`), slug of
+   5 words at most, checked by `just check`.
 3. Commit with [Conventional Commits](https://www.conventionalcommits.org/):
    `<type>(<scope>): <short description>`
 4. Open a PR. Body includes:
@@ -100,7 +101,8 @@ rationale. Place new content in the layer it belongs to:
 - **Before every push**: local review of `origin/main...HEAD`, every
   Must Have fixed (no exception for small diffs).
 - **Before every merge**, on the pushed head SHA: `mise x -- just gate`
-  (linters, config validation, secrets scan on the full history, local
+  (linters and spelling, config validation, secrets scan on the full
+  history, Trivy on the repo files, repo rules, wiring tests, local
   SonarQube gate, Trivy on the service images, then the signed
   attestation), doc coverage, and a QA pass with evidence in
   [docs/architecture/qa/](docs/architecture/qa/README.md). The merge

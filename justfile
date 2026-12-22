@@ -3,7 +3,7 @@
 # Run every recipe as `mise x -- just <recipe>` so the pinned tools of mise.toml are on PATH.
 # CI-only, kept on GitHub until #314: codeql, dependency-review, scorecard (they need GitHub).
 # ADR 0016 checks not here yet: image digest pinning (#352), actionlint and zizmor (#292),
-# ansible-lint (#289).
+# ansible-lint (#289), key and large-file guard and commitlint on the branch's commits (#375).
 
 set shell := ["sh", "-eu", "-c"]
 
@@ -31,17 +31,19 @@ secrets:
     gitleaks git --redact --no-banner .
     envs=$(git ls-files '.env*' '**/.env*' '*.env' '**/*.env' | grep -v '\.env\.example$' || true); [ -z "$envs" ] || { echo "secrets: tracked env file: $envs" >&2; exit 1; }
 
-# Trivy on the repo files: misconfigurations, then known CVEs and secrets; HIGH and CRITICAL only.
-# Nested agent worktrees (.claude/worktrees) are other branches, scanned from their own checkout.
+# It guards future Dockerfiles and lockfiles: the repo has none today, and Trivy has no compose check.
+# Secrets are gitleaks' job (Trivy would also read a gitignored .env). Nested agent worktrees are
+# other branches, scanned from their own checkout. Needs the network once for the CVE database.
+# Trivy on the repo files: misconfigurations, then known CVEs; HIGH and CRITICAL only
 scan:
     trivy config --quiet --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
-    trivy fs --quiet --scanners vuln,secret --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
+    trivy fs --quiet --scanners vuln --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
 
 # Repo rules: the branch name, a README.md in every tracked service folder, the ADR format
 rules:
     sh scripts/check-branch-name.sh
     missing=$(for s in $(git ls-files 'services/*/*' | cut -d/ -f2 | sort -u); do git ls-files --error-unmatch "services/$s/README.md" > /dev/null 2>&1 || echo "services/$s"; done); [ -z "$missing" ] || { echo "rules: service without README.md:" $missing >&2; exit 1; }
-    sh scripts/check-adr.sh docs/decisions/[0-9][0-9][0-9][0-9]-*.md
+    sh scripts/check-adr.sh $(git ls-files 'docs/decisions/*.md' ':!docs/decisions/README.md')
 
 # Every test suite of the repo: the local CI wiring, then the backup scripts' suites
 test:

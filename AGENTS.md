@@ -38,7 +38,7 @@ When adding something, ask: which layer does it belong to? If unclear, write an 
 
 ### Branching & commits
 
-- Branch from `main`: `<type>/<issue-number>-<slug>` (e.g. `feat/14-caddy-reverse-proxy`).
+- Branch from `main`: `<type>/<issue-number>-<slug>` (e.g. `feat/14-caddy-reverse-proxy`), slug of 5 words at most; types and format: `scripts/check-branch-name.sh`.
 - Never commit to `main` directly.
 - Conventional Commits: `<type>(<scope>): <short description>`.
 - Commit messages and code comments in **English**; docs follow the FR/EN split in `.claude/rules/docs-conventions.md`.

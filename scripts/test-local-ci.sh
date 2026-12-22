@@ -2,7 +2,9 @@
 # Tests for the local CI wiring (#171): the recipes exist and compose; the gate body, run against
 # stubbed tools, refuses a dirty tree, a Trivy failure and an empty image list, and attests the head
 # it captured; the hooks run the right checks and refuse a bad commit subject, a staged secret and
-# broken shell, YAML and Markdown; service-images.sh and check-commit-msg.sh hold their contracts.
+# broken shell, YAML, Markdown, spelling and ADRs; the scan recipe refuses a misconfiguration and a
+# vulnerable dependency (Trivy needs its database: cached, or the network); the rules recipe,
+# service-images.sh and the check-*.sh scripts hold their contracts.
 # attest.sh and merge-pr.sh are copies of ~/.claude/scripts, tested there.
 # Needs mise's pinned tools on PATH: `mise x -- sh scripts/test-local-ci.sh`.
 # shellcheck disable=SC2016 # stubs, fixtures and recipe text hold literal $ on purpose
@@ -37,9 +39,6 @@ just --show fast | grep -qF 'lefthook run pre-commit' || fail "fast does not run
 just --show merge | grep -qE "sh scripts/merge-pr.sh \{\{ ?quote\(pr\) ?\}\}" || fail "merge does not call merge-pr.sh"; ok
 just --show secrets | grep -qF 'gitleaks git --redact' || fail "secrets lacks gitleaks"; ok
 just --show lint | grep -qx ' *typos' || fail "lint lacks typos"; ok
-# The justfile header lists the ADR 0016 checks still missing; the ones above must not be there.
-sed -n '1,/^set /p' justfile | grep -qiE 'typos|trivy config|branch name|readme per service|adr format' && fail "justfile header still lists a #365 check as missing"; ok
-just --show rules | grep -qF 'sh scripts/check-adr.sh docs/decisions/[0-9][0-9][0-9][0-9]-*.md' || fail "rules lacks the ADR check"; ok
 # Every test suite of the repo is reached by `just test`.
 tests=$(just --show test)
 printf '%s\n' "$tests" | grep -qF 'sh scripts/test-local-ci.sh' || fail "test lacks the wiring tests"; ok
@@ -91,24 +90,33 @@ run_gate && fail "gate passes with no image to scan"; ok
 grep -q '^attest' "$work/calls" && fail "gate attests without an image scan"; ok
 
 # --- Trivy scan of the repo files ----------------------------------------------------------
-# The real recipe runs in a throwaway folder: clean, then one HIGH misconfiguration, then one
-# secret; a bad file under .claude/worktrees (another branch's checkout) is skipped.
+# The real recipe runs in a throwaway folder: clean, then one HIGH misconfiguration (refused, then
+# waived), a MEDIUM one, and one vulnerable dependency; bad files under .claude/worktrees (another
+# branch's checkout) and a local .env are skipped.
 scan_dir="$work/scan"
 mkdir -p "$scan_dir/.claude/worktrees/other"
 touch "$scan_dir/.trivyignore.yaml"
 scan() { just --justfile "$root/justfile" --working-directory "$scan_dir" scan > "$work/scan.log" 2>&1; }
 root_dockerfile='FROM alpine:3.20
 RUN apk add --no-cache curl' # no USER: runs as root, HIGH
+old_lodash='{"name":"a","lockfileVersion":3,"packages":{"":{"name":"a"},"node_modules/lodash":{"version":"4.17.4"}}}'
 printf '%s\n' "$root_dockerfile" > "$scan_dir/.claude/worktrees/other/Dockerfile"
-scan || fail "scan refuses a clean folder or scans .claude/worktrees"; ok
+printf '%s\n' "$old_lodash" > "$scan_dir/.claude/worktrees/other/package-lock.json"
+# The key is split so the repo's own gitleaks scan does not flag this file.
+printf 'KEY=%s\n' "$(printf 'AKIA%s' 'Z3MX7LQPHT4VWKYB')" > "$scan_dir/.env"
+scan || { cat "$work/scan.log" >&2; fail "scan refuses a clean folder, or reads .claude/worktrees or .env"; }; ok
 printf '%s\n' "$root_dockerfile" > "$scan_dir/Dockerfile"
 scan && fail "scan accepts a Dockerfile running as root"; ok
-grep -q 'DS-\?0*2' "$work/scan.log" || fail "scan refused the Dockerfile, but not for the root user"; ok
+grep -qE 'DS-?0*2([^0-9]|$)' "$work/scan.log" || fail "scan refused the Dockerfile, but not for the root user"; ok
+printf 'misconfigurations:\n  - id: AVD-DS-0002\n    paths: ["Dockerfile"]\n' > "$scan_dir/.trivyignore.yaml"
+scan || fail "scan ignores .trivyignore.yaml"; ok
+: > "$scan_dir/.trivyignore.yaml"
+printf 'FROM alpine:latest\nUSER 1000\n' > "$scan_dir/Dockerfile" # floating tag: MEDIUM
+scan || fail "scan refuses a finding below HIGH"; ok
 rm "$scan_dir/Dockerfile"
-# The key is split so the repo's own gitleaks and Trivy scans do not flag this file.
-printf 'key = %s\n' "$(printf 'AKIA%s' 'Z3MX7LQPHT4VWKYB')" > "$scan_dir/creds.txt"
-scan && fail "scan accepts an AWS access key"; ok
-grep -qi 'aws-access-key-id' "$work/scan.log" || fail "scan refused creds.txt, but not for the key"; ok
+printf '%s\n' "$old_lodash" > "$scan_dir/package-lock.json"
+scan && fail "scan accepts a vulnerable dependency"; ok
+grep -q 'CVE-2019-10744' "$work/scan.log" || fail "scan refused the lockfile, but not for lodash"; ok
 
 # --- service-images.sh -----------------------------------------------------------------------
 cat > "$work/compose.yml" <<'EOF'
@@ -169,6 +177,18 @@ pass|feat/110-agent-trace-guard-for-all
 pass|main
 pass|release/1.2.0
 pass|release/v2.0.0-rc.1
+pass|release/1.0.0-alpha.1
+pass|release/1.0.0-beta.2
+pass|fix/1-x
+pass|docs/1-x
+pass|chore/1-x
+pass|refactor/1-x
+pass|test/1-x
+pass|build/1-x
+pass|perf/1-x
+refuse|security/1-x
+refuse|x/feat/1-x
+refuse|release/1.2
 refuse|feat/110-one-two-three-four-five-six
 refuse|claude/ci-365-l1-checks-35155c
 refuse|feature/365-x
@@ -199,15 +219,28 @@ while IFS='|' read -r edit reason; do
 done <<EOF
 s/^# ADR 0042/# ADR 0043/|line 1 is not
 s/^# ADR 0042 —/# ADR 0042 -/|line 1 is not
+s/Good title$//|line 1 is not
+s/Accepted$//|line 3 is not
+s/2026-12-22$/2026-12-22 (draft)/|line 4 is not
 s/Status/State/|line 3 is not
 s/2026-12-22/22\/12\/2026/|line 4 is not
 /^## Decision$/d|'## Decision' missing
-9s/.*/## Decision/;12s/.*/## Choice/|'## Decision' missing
 /^## Refs$/d|'## Refs' missing
 s/^## Context$/## Contexte/|'## Context' missing
 s/^## Consequences$/## Alternatives considered/|'## Consequences' missing
+14s/.*/## Alternatives considered/;16s/.*/## Consequences/|'## Alternatives considered' missing
 s/(0042-good-title.md)/(0042-other.md)/|no link to 0042-good-title.md
 EOF
+# Line 9 is inside the code fence: a heading there does not count.
+adr '9s/.*/## Decision/;12s/.*/## Choice/' && fail "adr counts a heading inside a code fence"; ok
+# Every file is checked, whatever its place in the list.
+adr '' || fail "adr refuses a valid ADR"
+cp "$adr_dir/0042-good-title.md" "$adr_dir/0043-bad.md" # its title says 0042
+for order in '0042-good-title.md 0043-bad.md' '0043-bad.md 0042-good-title.md'; do
+  # shellcheck disable=SC2086 # two file names per word list
+  if (cd "$adr_dir" && sh "$root/scripts/check-adr.sh" $order) 2> "$work/adr.err"; then fail "adr misses the bad file in: $order"; fi
+  grep -qF '0043-bad.md: line 1' "$work/adr.err" || fail "adr does not name the bad file in: $order"; ok
+done
 cp "$adr_dir/0042-good-title.md" "$adr_dir/0042-Bad_Name.md"
 sh scripts/check-adr.sh "$adr_dir/0042-Bad_Name.md" 2> "$work/adr.err" && fail "adr accepts a bad file name"
 grep -qF 'file name is not' "$work/adr.err" || fail "adr refused a bad file name, but not for its name"; ok
@@ -228,14 +261,22 @@ rules() { just --justfile "$root/justfile" --working-directory "$rules_repo" rul
 rules && fail "rules accepts a service without README.md"; ok
 grep -q 'without README.md: services/b$' "$work/rules.log" || fail "rules does not name the service without README.md"; ok
 touch "$rules_repo/services/b/README.md"
-rules && fail "rules accepts an untracked README.md"; ok
+rules && fail "rules accepts an untracked README.md"
+grep -q 'without README.md: services/b$' "$work/rules.log" || fail "rules refused the untracked README.md for another reason"; ok
 git -C "$rules_repo" add services/b/README.md
 rules || fail "rules refuses a repo with a README.md per service"; ok
 sed -i 's/^## Refs$/## Links/' "$rules_repo/docs/decisions/0042-good-title.md"
-rules && fail "rules accepts a malformed ADR"; ok
+rules && fail "rules accepts a malformed ADR"
+grep -q "^adr: .*'## Refs' missing" "$work/rules.log" || fail "rules refused the malformed ADR for another reason"; ok
 adr '' && cp "$adr_dir/0042-good-title.md" "$rules_repo/docs/decisions/"
+touch "$rules_repo/docs/decisions/17-x.md"
+git -C "$rules_repo" add docs/decisions
+rules && fail "rules accepts an ADR without a four-digit number"
+grep -q '^adr: .*17-x.md: file name is not' "$work/rules.log" || fail "rules refused 17-x.md for another reason"; ok
+git -C "$rules_repo" rm -qf docs/decisions/17-x.md
 git -C "$rules_repo" checkout -q -b claude/x-1a2b
-rules && fail "rules accepts a bad branch name"; ok
+rules && fail "rules accepts a bad branch name"
+grep -q '^branch-name: ' "$work/rules.log" || fail "rules refused the bad branch name for another reason"; ok
 git -C "$rules_repo" -c user.name=t -c user.email=t@t commit -q -m "chore: init"
 git -C "$rules_repo" checkout -q --detach
 rules || fail "rules refuses a detached HEAD"; ok
@@ -271,14 +312,24 @@ refused bad.sh "$(printf '#!/bin/sh\necho $1')" 'SC2086'; ok
 refused bad.yml 'a: [1,' 'syntax error'; ok
 refused bad.md "$(printf '# T\n## Skipped blank line')" 'MD022'; ok
 refused typo.md "$(printf '# Title\n\nTeh text.')" 'should be'; ok
-# typos skips the French docs that typos.toml excludes, even when passed by name.
-mkdir -p docs/decisions
-# The word is split so the repo's own typos scan does not flag this file.
-printf '# Titre\n\nTexte %s la page.\n' "s""ur" > docs/decisions/notes-fr.md
-git add docs/decisions/notes-fr.md
+# L1 runs typos without a path: it must read the hidden folders the hook reads.
+mkdir -p .claude/rules
+printf '%s rule.\n' "T""eh" > .claude/rules/x.md
+mise x -- typos > /dev/null 2>&1 && fail "typos without a path skips .claude/"; ok
+rm .claude/rules/x.md
+# typos skips the French docs that typos.toml excludes, even when passed by name; the same text
+# is refused elsewhere. The word is split so the repo's own typos scan does not flag this file.
+french=$(printf '# Titre\n\nTexte %s la page.' "s""ur")
+refused notes-fr.md "$french" 'should be'; ok
+mkdir -p docs/architecture/diagrams docs/decisions
+printf '%s\n' "$french" > docs/architecture/diagrams/notes-fr.md
+git add docs/architecture/diagrams/notes-fr.md
 lefthook run pre-commit > /dev/null 2>&1 || fail "L0 checks a French doc that typos.toml excludes"; ok
-git rm -q --cached docs/decisions/notes-fr.md
+git rm -q --cached docs/architecture/diagrams/notes-fr.md
 printf -- '- [0099](0099-x.md)\n' > docs/decisions/README.md
 refused docs/decisions/0099-x.md "$(printf '# ADR 0099 — X\n\n- **Status**: Accepted\n- **Date**: 2026-12-22\n\n## Context')" "'## Decision' missing"; ok
+refused docs/decisions/17-x.md '# X' 'file name is not'; ok
+git add docs/decisions/README.md
+lefthook run pre-commit > /dev/null 2>&1 || fail "L0 checks the ADR index as an ADR"; ok
 
 echo "test-local-ci: $n checks passed"

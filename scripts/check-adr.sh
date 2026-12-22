@@ -3,7 +3,7 @@
 # `- **Status**: …`, line 4 `- **Date**: YYYY-MM-DD`, then the sections Context, Decision,
 # Consequences, Alternatives considered and Refs in this order (other sections may sit between or
 # after them), and a link to the file in the README.md index of its folder.
-# Usage: check-adr.sh <adr-file>...   (just rules passes docs/decisions/NNNN-*.md)
+# Usage: check-adr.sh <adr-file>...   (just rules passes docs/decisions/*.md but README.md)
 set -e
 
 [ $# -ge 1 ] || { echo "usage: check-adr.sh <adr-file>..." >&2; exit 2; }
