@@ -178,9 +178,11 @@ Double-click the `.crt`, choose "Install Certificate" → "Local Machine"
    ```
 
 5. Add the `<svc>.bb-homelab.local` line to the client's `/etc/hosts`.
+6. Add the health path to `OPEN_PATHS` in `tests/tailnet-filter-test.sh`,
+   or the test fails.
 
-Keep `import tailnet_only` first in the site. Before adding a `respond`,
-read the rules at the top of the [Caddyfile](Caddyfile): it runs before
+Keep `import tailnet_only` before any other `respond` of the site. Before
+adding one, read the rules at the top of the [Caddyfile](Caddyfile): it runs before
 `redir`, `handle` and the auth directives (#329).
 
 ## Phase 2 — migrating to public HTTPS when a domain is bought
@@ -229,7 +231,8 @@ internal CA root can then be uninstalled from every client device.
   push, checks it on every site of the Caddyfile (needs Docker).
   When adding services with stronger auth needs (Vaultwarden, etc.),
   layer Caddy's `basic_auth` or `forward_auth` directives per-route; a
-  `respond` runs before them unless both sit in a `route` block (#329).
+  site-level `respond` runs before them: see the top of the
+  [Caddyfile](Caddyfile) (#329).
 
 ### Durcissement du conteneur (#131)
 

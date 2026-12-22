@@ -118,7 +118,8 @@ prompting.
 
 ## Quick sanity checklist before pushing
 
-1. `mise x -- just check` passes (the pre-push hook runs it too).
+1. `mise x -- just check` and `mise x -- just test-docker` pass (the
+   pre-push hook runs both too).
 2. Local review of `origin/main...HEAD` done (`/review-local`).
    No `.env`, `*.pem`, `*.key`, `*.crt` staged.
 3. Commit subject follows Conventional Commits.

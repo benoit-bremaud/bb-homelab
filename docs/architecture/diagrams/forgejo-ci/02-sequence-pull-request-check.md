@@ -41,7 +41,7 @@ sequenceDiagram
   FJ-->>TM: identifiant du runner
   TM->>RN: dépose le secret et lance one-job (SSH, commande imposée)
 
-  Note over DEV: Hook pre-push : just check en local
+  Note over DEV: Hook pre-push : just check et just test-docker en local
   DEV->>FJ: git push de la branche (SSH :2222)
   DEV->>FJ: ouvre ou met à jour la pull request (HTTPS)
   FJ->>FJ: événement pull_request : job en file, statut CI « en attente »

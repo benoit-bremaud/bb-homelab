@@ -198,7 +198,8 @@ Every site is tailnet-only (ADR 0009). Three edits, in this order:
    ```
 
    Before adding a `respond`, read the ordering rules at the top of the
-   Caddyfile (#329).
+   Caddyfile (#329). Add the health path to `OPEN_PATHS` in
+   `services/caddy/tests/tailnet-filter-test.sh`, or the test fails.
 
 A new network is only attached when the container is recreated (a
 Caddyfile reload is not enough). `docker compose up -d` detects the

@@ -90,8 +90,14 @@ pass "every site refuses a client outside the tailnet ($(wc -l <<< "${SITES}") s
 for client in ${FOREIGN}; do expect 403 "${client}" "${POP}" /; done
 pass "LAN, Docker and other non-tailnet addresses are outside"
 
-for open in n8n/healthz jellyfin/health immich/api/server/ping status/api/entry-page \
-  status/api/push/token vaultwarden/alive home/api/healthcheck git/api/healthz penpot/readyz; do
+OPEN_PATHS="n8n/healthz jellyfin/health immich/api/server/ping status/api/entry-page
+  status/api/push/token vaultwarden/alive home/api/healthcheck git/api/healthz penpot/readyz"
+for site in ${SITES}; do
+  # PopCornTV has an upstream stub: its open path is checked below.
+  [ "${site}" = "${POP}" ] || grep -qE "(^| )${site%%.*}/" <<< "${OPEN_PATHS}" \
+    || fail "${site}: no health path in OPEN_PATHS"
+done
+for open in ${OPEN_PATHS}; do
   expect 502 "${OUTSIDE}" "${open%%/*}.bb-homelab.local" "/${open#*/}"
 done
 pass "the open paths stay open outside the tailnet"
