@@ -1,7 +1,7 @@
 # Local review — bb-homelab (branch docs/283-runner-threat-model)
 
 - Date: 2026-12-22
-- Commit: cf3088c, then the commit that carries this report and the round 2 fixes
+- Commit: 698136f, then a last commit with the round 3 wording fix and this report
 - Scope: branch diff origin/main...HEAD (runner threat model, ADR 0017, notes in ADR 0013 and ADR 0016, two `forgejo-ci` diagrams, security index, Forgejo README, docs conventions)
 - Checks run: adversarial (fresh reviewer) · docs · secrets; design, tests and correctness not applicable (documentation only, no code); security covered by the adversarial rounds and by tests on a throwaway forge
 - Verdict: ship as-is · Must 0 open · Should 1 open (issue comments, before the merge) · Nice 0 open
@@ -9,7 +9,8 @@
 ## Adversarial review (#236)
 
 - Round 1 on `df7be3f`: Must 3 · Should 7 · Nice 2 · unverified 1 · Push gate: closed
-- Round 2 on `cf3088c`: 11 fixed · 1 not fixed (issue texts) · 0 regressed · new Must 0 · new Should 3 · new Nice 1 · **Push gate: open**
+- Round 2 on `cf3088c`: 11 fixed · 1 not fixed (issue texts) · 0 regressed · new Must 0 · new Should 3 · new Nice 1 · Push gate: open
+- Round 3 on `698136f`: 3 fixed · 1 open (issue comments, posted after the push) · 0 regressed · new Must 0 · new Nice 1 (wording of CK-10, fixed) · **Push gate: open**
 
 ## Pre-merge gate
 
@@ -45,7 +46,7 @@ _None open._ Fixed: one forced SSH command for two operations, `/mailpit` redire
 
 ## Per-dimension summary
 
-- Adversarial: gate open in round 2 · Docs (separate audit): Must 1, Should 4, Nice 6; all fixed but two Nice (one intentional, one out of scope) · Design, Tests, Correctness: n/a · Security: no secret, no address
+- Adversarial: gate open since round 2 · Docs (separate audit): Must 1, Should 4, Nice 6; all fixed but two Nice (one intentional, one out of scope) · Design, Tests, Correctness: n/a · Security: no secret, no address
 
 ## Out of scope (follow-up)
 

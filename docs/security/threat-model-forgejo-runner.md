@@ -138,7 +138,7 @@ Run on the real runner, on a throwaway repository, before #293. Any other result
 | CK-7 | From a job, look for the Docker socket and the runner configuration | absent |
 | CK-8 | Leave a job that never ends running at the hour of the restore | VM restored, job gone |
 | CK-9 | Register a runner, never use it, wait for the scheduled cleanup | registration deleted without a manual run |
-| CK-10 | Stop the forge for longer than `OLDER_THAN`, start it again, open a pull request | a new runner is delivered and the job runs |
+| CK-10 | Stop the forge for longer than `OLDER_THAN`, start it again, wait for the scheduled cleanup, then open a pull request | a new runner is delivered and the job runs |
 
 Repeat CK-1 and CK-2 after each major upgrade of Forgejo (#305): the rights of the job token may
 change between versions.
