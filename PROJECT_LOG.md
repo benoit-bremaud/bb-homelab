@@ -2734,11 +2734,41 @@ was done and why, by date.
   (440); `delete_branch_on_merge` enabled on GitHub (460); Trivy red
   handled by a waiver and a triage issue (440).
 - **Review**: automated review (Must Have): 6 in round 1, all fixed;
-  round 2 open. Report:
+  push gate open in round 2. Report:
   `docs/architecture/review-local/2026-12-22-ci-171-add-just-gate-recipe.md`.
 - **First `just gate`**: red on Trivy (forgejo, immich-server, immich
   postgres, vaultwarden; n8n not scanned, Docker Hub rate limit).
-  Every merge waits for #368.
-- **Follow-ups**: #365 (remaining ADR 0016 L1 checks), #368; PR #367, a
-  duplicate attempt at #171, to close.
+  Triaged in #368, PR #372 `da4cf8c` (entry below).
+- **Follow-ups**: #365 (remaining ADR 0016 L1 checks); PR #367, a
+  duplicate attempt at #171, closed unmerged.
 - **Refs**: #171, PR #366, #365, #368
+
+### PR #372 merged: Critical CVE triage, just gate green on Trivy (#368)
+
+- **Merge**: `da4cf8c`, first merge through `mise x -- just merge`, on the
+  attested head `06cb6e1` (gate green: check, SonarQube, Trivy on the 19
+  service images; popcorntv is a local build and is not scanned).
+- **Triage** (Trivy 0.77.0, DB 2026-12-22): the unmapped findings were
+  anyio and certifi in immich-machine-learning, cross-spawn and mongodb
+  in Uptime Kuma and n8n. The new DB also flagged gosu in the Penpot
+  `postgres:15.20`.
+- **Owner decisions (MCDA)**: bump Forgejo to `15.0.14-rootless` (455)
+  and Vaultwarden to `1.38.0` (410), both scan clean; keep n8n 2.47.2
+  under 30-day waivers (410), upgrade tracked in #371; pull n8n from
+  `docker.io` instead of the `docker.n8n.io` proxy (475), same digest, so
+  the scan uses the Docker Hub login; Immich waivers serve the gate only
+  (455): ADR 0010 amended, the pre-deploy scan runs without the waiver
+  file, the deploy stays suspended.
+- **Waivers**: 18 entries in `.trivyignore.yaml`, purl-scoped, expiring
+  2027-01-21 (possibly reachable, n8n, Immich) or 2027-02-20 (not
+  reachable: Immich Postgres, Kuma, gosu).
+- **Review**: automated review (Must Have): 2 in round 1 (Immich waivers
+  against ADR 0010; Vaultwarden 1.38.0 passkey failures not counted by
+  `login-alert.sh`), both fixed; push gate open in round 2. Report:
+  `docs/architecture/review-local/2026-12-22-fix-368-trivy-image-triage.md`.
+- **Pending on the Pi** (owner): deploy Forgejo, then Vaultwarden after a
+  backup (1.38.0 adds a DB migration). The next `up -d` of n8n recreates
+  it and restarts cloudflared (same digest).
+- **Follow-ups**: #371 (n8n upgrade); the Jellyfin and Kuma protobufjs
+  waivers expire on 2027-01-04 (#219).
+- **Refs**: #368, PR #372, #371, #219, ADR 0010
