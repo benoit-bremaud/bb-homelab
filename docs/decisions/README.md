@@ -27,3 +27,4 @@ decision is reversed, write a new ADR that supersedes the previous one.
 - [0015 — Claude Code Remote Control under a dedicated systemd user](0015-claude-code-remote-control.md)
 - [0016 — Hardened CI baseline for Forgejo](0016-hardened-ci-baseline.md)
 - [0017 — Forgejo runner registration and trust in jobs](0017-forgejo-runner-registration-and-job-trust.md)
+- [0018 — Claude Code Remote Control in a VM on the Lenovo ST50 V2](0018-claude-runner-vm-on-lenovo.md)
