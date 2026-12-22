@@ -102,4 +102,16 @@ rationale. Place new content in the layer it belongs to:
   validation, doc coverage, local SonarQube gate, secrets scan, and a QA
   pass with evidence in [docs/architecture/qa/](docs/architecture/qa/README.md).
 
+`just gate` is the local gate: gitleaks on the full history, shellcheck,
+yamllint, markdownlint and the SonarQube quality gate. It prints the SHA
+it passed on. `just check` is the same without SonarQube, for anyone
+without access to the maintainer's server. Install the pinned tools with
+[mise](https://mise.jdx.dev/) first:
+
+```bash
+mise install --locked
+mise x -- just check
+mise x -- just gate
+```
+
 Details: [AGENTS.md](AGENTS.md) §4 and the `pr-workflow` skill.

@@ -46,7 +46,7 @@ When adding something, ask: which layer does it belong to? If unclear, write an 
 ### Pre-push and pre-merge gates
 
 - **Before every push** (no trivial-diff exception): a local read-only review of `origin/main...HEAD`, findings classified Must / Should / Nice / Disagree, every Must Have fixed. Claude Code: command `/review-local`.
-- **Before every merge**, on the head SHA being merged, all green or no merge: (1) full checks — `shellcheck`, `markdownlint`, `yamllint`, `hadolint` (run in CI), plus `docker compose config` and `caddy validate` where touched (manual, not in CI); (2) coverage — N/A for pure infra/docs diffs, state it explicitly; doc coverage: every new service has a README; (3) local SonarQube gate (`sonar-scanner -Dsonar.qualitygate.wait=true`, project `bb-homelab`; the server is not reachable from CI); (4) `gitleaks` + manual diff read for secrets; (5) QA on the real artefact — see [docs/architecture/qa/](docs/architecture/qa/README.md).
+- **Before every merge**, on the head SHA being merged, all green or no merge. `just gate` (§5) runs the three linters, SonarQube and `gitleaks`; the rest stays manual: (1) full checks — `shellcheck`, `markdownlint`, `yamllint`, `hadolint` (run in CI), plus `docker compose config` and `caddy validate` where touched (manual, not in CI); (2) coverage — N/A for pure infra/docs diffs, state it explicitly; doc coverage: every new service has a README; (3) local SonarQube gate (`sonar-scanner -Dsonar.qualitygate.wait=true`, project `bb-homelab`; the server is not reachable from CI); (4) `gitleaks` + manual diff read for secrets; (5) QA on the real artefact — see [docs/architecture/qa/](docs/architecture/qa/README.md).
 - **Merge-approval question** (exact wording, only after CI, the local SonarQube gate and every open comment are verified): « J'ai contrôlé, et je te confirme que toute la CI est verte, SonarQube est lui aussi content, et tous les commentaires ouverts dans l'onglet conversation dans GitHub ont bel et bien eu une réponse inline, dans ce cas m'autorises-tu à merger cette PR ? »
 
 ### Chats and decisions
@@ -84,14 +84,17 @@ Eight workflows live in [.github/workflows/](.github/workflows/). Actions are pi
 
 Required on `main` (branch protection): `gitleaks`, `shellcheck`, `hadolint`, `markdownlint`, `yamllint`. Public-only (gated by visibility): `codeql`, `dependency-review`, `scorecard`.
 
-Run locally before pushing:
+Run locally, with the tools pinned in `mise.toml` / `mise.lock`:
 
 ```bash
-shellcheck bootstrap/*.sh services/**/scripts/*.sh
-npx -y markdownlint-cli2 '**/*.md'
-yamllint .
-hadolint services/**/Dockerfile   # when a Dockerfile exists
+mise install --locked     # once, and after a tool bump
+mise x -- just check      # before pushing: gitleaks, shellcheck, yamllint, markdownlint
+mise x -- just gate       # before merging: check + SonarQube quality gate, prints the head SHA
+mise x -- just qa-pi      # optional, read-only: container health and /mnt/appdata on the Pi
+hadolint services/**/Dockerfile   # not in the recipes; when a Dockerfile exists
 ```
+
+`just gate` needs a clean working tree, a full clone (not shallow), and `sonar-scanner` with its token on the machine that hosts the SonarQube server. The recipes cover part of the levels defined in [ADR 0016](docs/decisions/0016-hardened-ci-baseline.md).
 
 Never skip a required check with `--no-verify`, `--admin`, or by editing branch protection. If a check flakes, fix the root cause.
 
@@ -130,7 +133,7 @@ sudo SSH_UFW_SCOPE=tailscale bash bootstrap/harden-ssh.sh   # Tailscale-only SSH
 bash network/install-tailscale.sh
 ```
 
-There is no top-level `Makefile`, `package.json`, or build system — each service is self-contained.
+There is no top-level `Makefile`, `package.json`, or build system — each service is self-contained. The root `justfile` only runs checks (§5).
 
 ## 7. Security invariants
 
