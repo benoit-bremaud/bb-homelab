@@ -32,12 +32,14 @@ Données : `/mnt/appdata/immich/{library,postgres,model-cache,db-dumps}`
 ## Déploiement (première fois)
 
 **Suspendu** jusqu'à des images d'Immich sans faille critique corrigible
-(ADR 0010, Consequences). Avant de déployer, relancer le scan :
+(ADR 0010, Consequences). Avant de déployer, relancer le scan **sans**
+`.trivyignore.yaml` : ses exceptions Immich ne servent qu'à `just gate`
+(#368) et n'autorisent pas le déploiement.
 
 ```bash
 for i in $(grep -o 'image: .*' docker-compose.yml | cut -d' ' -f2); do
   trivy image --platform linux/arm64 --scanners vuln --severity CRITICAL \
-    --ignore-unfixed --exit-code 1 --ignorefile ../../.trivyignore.yaml "$i"
+    --ignore-unfixed --exit-code 1 "$i"
 done
 ```
 

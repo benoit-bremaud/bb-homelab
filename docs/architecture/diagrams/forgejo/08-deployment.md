@@ -31,7 +31,7 @@ flowchart TB
         caddy["«artifact» caddy:2.11.8"]
       end
       subgraph netfj ["bb-homelab-proxy-forgejo"]
-        fj["«artifact» forgejo:15.0.12-rootless (uid 1000)"]
+        fj["«artifact» forgejo:15.0.14-rootless (uid 1000)"]
       end
       subgraph netkuma ["bb-homelab-proxy-uptime-kuma"]
         kuma["«artifact» louislam/uptime-kuma"]
