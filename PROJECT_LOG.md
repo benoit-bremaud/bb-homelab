@@ -2759,9 +2759,11 @@ was done and why, by date.
   the scan uses the Docker Hub login; Immich waivers serve the gate only
   (455): ADR 0010 amended, the pre-deploy scan runs without the waiver
   file, the deploy stays suspended.
-- **Waivers**: 18 entries in `.trivyignore.yaml`, purl-scoped, expiring
-  2027-01-21 (possibly reachable, n8n, Immich) or 2027-02-20 (not
-  reachable: Immich Postgres, Kuma, gosu).
+- **Waivers**: 17 new entries in `.trivyignore.yaml` and the expired n8n
+  brotli waiver (CVE-2026-111497) renewed once; purl-scoped, expiring
+  2027-01-21 (30 days: n8n-only, immich-server, immich-machine-learning)
+  or 2027-02-20 (60 days: Immich Postgres, Kuma and n8n npm packages,
+  gosu).
 - **Review**: automated review (Must Have): 2 in round 1 (Immich waivers
   against ADR 0010; Vaultwarden 1.38.0 passkey failures not counted by
   `login-alert.sh`), both fixed; push gate open in round 2. Report:
