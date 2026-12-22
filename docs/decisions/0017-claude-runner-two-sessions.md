@@ -15,7 +15,18 @@ ce choix.
 ## Decision
 
 Le serveur accepte **deux sessions à la fois** (`--capacity 2`) : une
-place pour le propriétaire, une pour la tâche programmée mensuelle.
+place pour le propriétaire, une pour la tâche programmée mensuelle
+(option B, choisie par le propriétaire).
+
+| Critère (poids) | A. Capacité 1 | B. Capacité 2, 2 Gio | C. Capacité 2, 3 Gio |
+| --- | --- | --- | --- |
+| Disponibilité pour la tâche mensuelle (50) | 1 | 4 | 4 |
+| Mémoire laissée au Pi (25) | 5 | 3 | 1 |
+| Isolement entre sessions (25) | 5 | 2 | 2 |
+| **Total /500** | **300** | **325** | **275** |
+
+Sensibilité : B reste devant A tant que la disponibilité pèse plus
+d'environ 45, le reste étant partagé à parts égales.
 
 Les limites de l'unité ne changent pas (`MemoryHigh=1536M`,
 `MemoryMax=2G`, `MemorySwapMax=0`, `TasksMax=512`, `CPUQuota=300%`),
@@ -44,8 +55,12 @@ Cet ADR remplace la valeur `--capacity 1` de la décision 6 de l'ADR
 
 ## Alternatives considered
 
-- **Garder `--capacity 1`** : aucun partage de ressources ni d'état,
-  mais la tâche mensuelle reste en attente quand la place est occupée.
+- **A. Garder `--capacity 1` (300)** : aucun partage de ressources ni
+  d'état, mais la tâche mensuelle reste en attente quand la place est
+  occupée.
+- **C. `--capacity 2` avec un plafond de 3 Gio (275)** : plus de marge
+  pour les sessions, mais le Pi n'avait que 2,2 Gio disponibles (ADR
+  0015).
 
 ## Refs
 
