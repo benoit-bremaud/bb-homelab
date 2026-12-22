@@ -1,6 +1,6 @@
 # ADR 0015 — Claude Code Remote Control sur le Pi sous un utilisateur systemd dédié
 
-- **Status**: Accepted
+- **Status**: Accepted (decisions 1 and 6 superseded by [ADR 0018](0018-claude-runner-vm-on-lenovo.md) once the move to the VM is done)
 - **Date**: 2026-12-21
 
 ## Context
