@@ -182,8 +182,8 @@ Double-click the `.crt`, choose "Install Certificate" → "Local Machine"
    or the test fails.
 
 Keep `import tailnet_only` before any other `respond` of the site. Before
-adding one, read the rules at the top of the [Caddyfile](Caddyfile): it runs before
-`redir`, `handle` and the auth directives (#329).
+adding one, read the rules at the top of the [Caddyfile](Caddyfile): it
+runs before `redir`, `handle` and the auth directives (#329).
 
 ## Phase 2 — migrating to public HTTPS when a domain is bought
 
