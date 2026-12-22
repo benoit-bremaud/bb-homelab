@@ -2714,3 +2714,36 @@ was done and why, by date.
 - **Follow-ups**: #357 (same pause fix for n8n and Vaultwarden), #362,
   home-infra-watchdog#21 and #22.
 - **Refs**: #344, PR #356, #362
+
+### ADR 0016: hardened CI baseline for Forgejo (#349)
+
+- **What**: ADR 0016 supplements ADR 0013 after a study against OWASP
+  Top 10 CI/CD Security Risks, the OWASP CI/CD Security Cheat Sheet, the
+  Forgejo v15 Actions security docs, SLSA and NIST SP 800-204D. Four
+  `just` tiers (L0 fast on pre-commit and commit-msg, L1 check on
+  pre-push and Forgejo pull requests, L2 gate local and attested, weekly
+  drift) and six gaps, each tracked.
+- **Why**: nothing is enforced today: no `justfile`, no git hooks, no
+  attestation, Forgejo Actions off, GitHub Actions disabled; SonarQube
+  and gitleaks run only in a hand-launched review.
+- **Decision (owner, MCDA)**: SonarQube stays in `just gate`, Forgejo
+  requires the `gate` status on `main` (455) over a tokenless forge job
+  reading the analysis (385) and a SonarQube token as a forge secret
+  (265). The status is declarative; the signed note checked by
+  `just merge` stays the proof; on Forgejo it waits for #311.
+- **Gaps → issues**: ephemeral and hardened runner (#289), forks and
+  repository creation bounded (#351), signed commits with instance and
+  bot signing keys (#287), tag and digest on the public images of the
+  eight tag-only services (#352), Forgejo security announcements and audit-log retention
+  (#353), SonarQube Community Build single-branch check (#337).
+- **automated review (Must Have)**: tag-only list was six services, not
+  eight; L1 and weekly drifted from ADR 0013; the OWASP mapping credited
+  ADR 0013 with controls it lacks. **(Should Have)**: gate status
+  declarative and #311 dependency, signing-key prerequisite, commit-msg
+  hook, `typos` excluding French documents, ephemeral claim narrowed,
+  log retention split. Push gate open after three rounds.
+- **Follow-ups**: #359 (security-invariants still lists required
+  GitHub checks), #360 (GitHub automated-review ruleset still active).
+- **Merge**: `7bcf925`, owner waiver, no `just gate` in this repository
+  yet (#171).
+- **Refs**: #349, PR #355, #359, #360
