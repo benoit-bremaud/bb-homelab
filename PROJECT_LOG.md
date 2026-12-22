@@ -2930,3 +2930,29 @@ was done and why, by date.
   #329.
 - **Refs**: #329, PR #383, #127, #139, #255, #283, #288, #292, #377,
   ADR 0009, ADR 0016, ADR 0017
+
+## 2026-12-23
+
+### PR #387 merged: ADR 0018, Remote Control in a VM on the Lenovo (#386)
+
+- **Merge**: `a87cfa0`, through `mise x -- just merge`, on the attested
+  head `e8e3f5f`. The gate skipped the Trivy scan of the local popcorntv
+  image (#377); the owner approved the merge with that step named.
+- **What**: ADR 0018 and the target deployment diagram. Remote Control
+  moves from the Pi to a dedicated Proxmox VM on the Lenovo ST50 V2. The
+  hardening of ADR 0015 is kept inside the VM. Docs only: no VM, bridge
+  or firewall rule exists yet, and the Pi service still runs.
+- **Owner decisions (MCDA)**: VM of 6 GiB now (380/500) over a VM after
+  the memory upgrade (345) and staying on the Pi (295); two sessions at
+  a time, as on the Pi today; ADR 0018 first, then the runner VM (#288,
+  4 GiB), so Penpot waits for the memory upgrade (375/500).
+- **Review**: automated review (Must Have): 1, the draft superseded the
+  hardening of ADR 0015 that it reuses. **(Should Have)**: DNS, NAT and
+  ports were missing, so the VM had no working way out; other VMs not
+  refused; monitoring lost without being stated; shared `HOME` with two
+  sessions. All fixed; push gate open in round 2.
+- **Open points for the VM**: NAT together with the Proxmox firewall is
+  untested, and no path from the Lenovo to Uptime Kuma is open yet.
+- **Follow-up**: PR #358 (two sessions on the Pi) uses ADR number 0017,
+  already taken: renumber and rebase it, or close it.
+- **Refs**: #386, PR #387, #288, #345, PR #358, #377, ADR 0015, ADR 0018
