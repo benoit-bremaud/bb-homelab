@@ -29,4 +29,5 @@ extend-ignore-re = [
 Mosquitto = "Mosquitto" # MQTT broker
 Pn = "Pn"               # nmap -Pn
 FPR = "FPR"             # gpg --with-colons fingerprint record
+certifi = "certifi"     # Python CA bundle package
 Restauration = "Restauration" # French README section name, quoted from a script comment
