@@ -2807,3 +2807,29 @@ was done and why, by date.
 - **Follow-ups**: #371 (n8n upgrade); the Jellyfin and Kuma protobufjs
   waivers expire on 2027-01-04 (#219).
 - **Refs**: #368, PR #372, #371, #219, ADR 0010
+
+### PR #373 merged: UML of the Forgejo CI runner (#282)
+
+- **Merge**: `e88847b`, through `mise x -- just merge`, on the attested
+  head `42c3f94` (gate green; popcorntv is a local build and is not
+  scanned).
+- **What**: deployment and pull request sequence diagrams under
+  `docs/architecture/diagrams/forgejo-ci/`, matching ADR 0013 and
+  ADR 0016, linked from both ADRs and the Forgejo docs. They describe the
+  target: nothing is installed on the runner side yet.
+- **Owner decision (MCDA)**: one sequence, the pull request check only
+  (450/500); the weekly run is not modelled.
+- **Review**: automated review (Must Have): 3 in round 1 (required `gate`
+  status and signed commits missing, runner drawn as persistent, image
+  Trivy scan listed as local only) and 2 in round 2 (job token rights,
+  place of the Caddy refusal), all fixed; push gate open from
+  round 3, confirmed in round 4. Report:
+  `docs/architecture/review-local/2026-12-22-docs-282-model-forgejo-ci-runner.md`.
+- **Open risks, recorded on #283**: re-registration credential of the
+  ephemeral runner, cache server open to jobs by default, job token
+  rights on a same-repository branch (the Forgejo v15 docs contradict
+  each other), Caddy refusal condition (#288).
+- **Follow-ups**: #283 (threat model) is next; ADR 0016 still says the
+  Forgejo path of `attest.sh` and `just merge` awaits #311, but both
+  scripts already contain it; to settle in #311.
+- **Refs**: #282, PR #373, #283, #288, #289, #311, ADR 0013, ADR 0016
