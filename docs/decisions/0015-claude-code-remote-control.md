@@ -1,6 +1,6 @@
 # ADR 0015 — Claude Code Remote Control sur le Pi sous un utilisateur systemd dédié
 
-- **Status**: Accepted
+- **Status**: Accepted (`--capacity 1` in decision 6 superseded by [ADR 0017](0017-claude-runner-two-sessions.md))
 - **Date**: 2026-12-21
 
 ## Context

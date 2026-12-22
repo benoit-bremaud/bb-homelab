@@ -24,15 +24,16 @@ Environment=DISABLE_AUTOUPDATER=1
 # The claude.ai login lives in ~/.claude/.credentials.json (set up once by hand).
 ExecStart=/usr/local/bin/claude remote-control \
   --name bb-homelab \
-  --capacity 1
+  --capacity 2
 # Remote Control gives up after about 10 min without network: start again.
 Restart=always
 RestartSec=30s
 KillMode=control-group
 TimeoutStopSec=90
 
-# Resources: one session at a time, never swap. 2 GiB instead of the
-# documented 4 GiB: the Pi has about 2.2 GiB free (ADR 0015).
+# Resources: two sessions at most (the owner and the monthly scheduled
+# task) share these limits, never swap. 2 GiB instead of the
+# documented 4 GiB: the Pi has about 2.2 GiB free (ADR 0015, ADR 0017).
 MemoryHigh=1536M
 MemoryMax=2G
 # A memory kill ends the offending process only, not the whole server.
