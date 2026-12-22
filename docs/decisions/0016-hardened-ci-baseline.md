@@ -37,6 +37,10 @@ résumées par leurs totaux, comme dans l'ADR 0013.
    | L2 `just gate` | local, avant chaque fusion, attesté | L1, SonarQube avec attente du quality gate, Trivy sur les images arm64, note signée et statut `gate` posté sur Forgejo |
    | Hebdo `just weekly` | `schedule` Forgejo sur `main` | liens en ligne, nouvelles vulnérabilités (osv-scanner, Trivy), cspell français, actions et images toujours résolubles ; alerte par Uptime Kuma puis Telegram |
 
+   > Précisé le 2026-12-22 (#329) : `just test-docker` (filtre tailnet de
+   > Caddy, demande Docker) tourne au pre-push et dans `just gate`, hors
+   > de `just check`, car le job de la forge n'a pas de socket Docker.
+
    L1 et l'hebdomadaire reprennent l'ADR 0013 (décisions 3 à 6). Cet
    ADR y ajoute :
    - l'étage L0 et ses hooks lefthook ;

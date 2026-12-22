@@ -102,9 +102,10 @@ rationale. Place new content in the layer it belongs to:
   Must Have fixed (no exception for small diffs).
 - **Before every merge**, on the pushed head SHA: `mise x -- just gate`
   (linters and spelling, config validation, secrets scan on the full
-  history, Trivy on the repo files, repo rules, wiring tests, local
-  SonarQube gate, Trivy on the service images, then the signed
-  attestation), doc coverage, and a QA pass with evidence in
+  history, Trivy on the repo files, repo rules, wiring tests, the Caddy
+  filter test on Docker, local SonarQube gate, Trivy on the service
+  images, then the signed attestation), doc coverage, and a QA pass with
+  evidence in
   [docs/architecture/qa/](docs/architecture/qa/README.md). The merge
   itself goes through `mise x -- just merge <n>`, which refuses a head
   without the attestation.

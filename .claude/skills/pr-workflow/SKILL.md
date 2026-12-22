@@ -86,9 +86,9 @@ head: `SONAR_TOKEN="$(cat ~/.config/sonarqube/analysis-token)" mise x --
 just gate` (delegated to the `ci-runner` agent). It ends with the
 attestation of that SHA (signed note + commit status `gate`).
 
-1. **Checks, full not partial**: `just check` (list in
-   [AGENTS.md](../../../AGENTS.md) §5); `caddy validate` by hand when
-   the Caddyfile changed.
+1. **Checks, full not partial**: `just check` and `just test-docker`
+   (list in [AGENTS.md](../../../AGENTS.md) §5); the second one runs the
+   real Caddyfile in the pinned Caddy image.
 2. **Coverage**: tests N/A for pure infra/docs diffs (state it); doc
    coverage: every new or changed service has an up-to-date README.
 3. **Local SonarQube gate** passed on that SHA → `QUALITY GATE STATUS:

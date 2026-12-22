@@ -9,16 +9,29 @@
 # laptops). Copy it from the container after the first start:
 #   docker exec bb-homelab-caddy cat /data/caddy/pki/authorities/local/root.crt
 # See services/caddy/README.md for the full install procedure.
-# (no global options block — admin API listens on its default
-# localhost:2019 inside the container only; not exposed to the host
-# or to any backend network. Required by `caddy reload` to
-# apply Caddyfile changes without restarting the container.)
+# The admin API keeps its default, localhost:2019 inside the container
+# only; not exposed to the host or to any backend network. Required by
+# `caddy reload` to apply Caddyfile changes without restarting the
+# container.
+
+# Run every `respond` before `redir` and `handle` (#329). In Caddy's
+# default order it runs after them, so a site built with `handle` blocks
+# answered before the 403 of `tailnet_only`. Consequences at site level:
+# - a `respond` without a matcher hides the rest of the site: put it in a
+#   `handle` block;
+# - a `respond` also runs before `basic_auth` and `forward_auth`: to
+#   protect it, write the auth directive then the `respond` in a `route`
+#   block, which keeps the written order.
+{
+	order respond before redir
+}
 
 # ---- Tailnet-only guard (ADR 0009, #200) ----
 # Every site refuses clients outside the Tailscale ranges with a 403. A
 # compromised backend shares a network with Caddy and arrives from a
 # Docker IP, so it gains nothing by going through Caddy beyond the health
-# paths and Kuma's token-gated push (#217). The arguments
+# paths and Kuma's token-gated push (#217). Import it before any other
+# `respond` of the site, so that no other answer comes first. The arguments
 # are the paths left open: the service's exact health path, so Uptime
 # Kuma (also on a Docker IP) can probe it, and, on Kuma only, the push
 # endpoints the Pi's own scripts call through 127.0.0.1 (#161), which
@@ -123,7 +136,8 @@ home.bb-homelab.local {
 # Reference snippet and site block for the bb-homelab Caddy (ADR-0013, issue #46). The Caddy container
 # joins `bb-homelab-proxy-popcorntv` at 10.203.60.2 and mounts the `popcorntv-web` volume
 # read-only at /srv/popcorntv-web. The `tailnet_only` snippet is defined at the top of the
-# bb-homelab Caddyfile. Keep deploy/staging/Caddyfile (local staging, #204) in step.
+# bb-homelab Caddyfile and needs its global `order respond before redir` (#329). Keep
+# deploy/staging/Caddyfile (local staging, #204) in step.
 
 # Security headers, imported by the site and by its error routes: `handle_errors` does not
 # run the site's `header` directives (#177).
@@ -233,8 +247,6 @@ penpot.bb-homelab.local {
 	}
 	respond @mailpit_not_pc 404
 	redir /mailpit /mailpit/
-	# Path-matched reverse_proxy, never `handle`: Caddy runs `handle`
-	# before `respond`, which would skip the tailnet_only and Mailpit 403/404.
 	reverse_proxy /mailpit/* penpot-mailpit:8025
 	reverse_proxy penpot-frontend:8080
 }
