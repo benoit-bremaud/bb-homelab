@@ -70,7 +70,8 @@ direct push off, unless the row says otherwise.
 | | | Docker state pruned between jobs, VM restored every night | #289, #288 |
 | TM-5 | **Theft of the registration credential** | It never enters the VM: the Pi registers the runner and delivers a new single-use secret per job | #289 |
 | | | A secret is never registered twice | #289 |
-| | | Unused runners deleted: `cron.cleanup_offline_runners` on, `GLOBAL_SCOPE_ONLY=false`, short `OLDER_THAN` (tested; by default they stay registered) | #290 |
+| | | Unused runners deleted: `cron.cleanup_offline_runners` on, `GLOBAL_SCOPE_ONLY=false`, short `OLDER_THAN`, `SCHEDULE` at least hourly (deletion tested by a manual run; by default they stay registered) | #290 |
+| | | A runner that waits longer than a limit below `OLDER_THAN` is stopped and replaced, so that a deleted registration never passes for a waiting runner | #289 |
 | | | Job containers cannot reach the ports of the VM, SSH included | #289 |
 | TM-6 | **Egress abuse**: exfiltration, attacks from the home connection | Egress limited to the Internet on port 443 and to the forge | #288 |
 | | | Short job timeout, one job at a time | #289 |
@@ -117,8 +118,10 @@ respond @ci_runner 403
   the meantime. Each one gives a single job of one repository.
 - **A job can damage its own repository**: push or delete branches and unprotected tags, edit or
   delete releases. A deleted branch comes back only from a local clone or a backup.
-- **A job can erase the signed note**, not forge it: the signature is checked against the keys on
-  `main`. The merge is blocked until `just gate` runs again.
+- **A job can erase the signed notes**, not forge them: the signature is checked against the keys
+  on `main`. The merge is blocked until `just gate` runs again. Deleting `refs/notes/gate` or
+  `refs/notes/deploy` also removes the notes of every earlier commit, which come back only from a
+  clone that fetched them.
 
 ## Checks before the pilot
 
@@ -134,7 +137,8 @@ Run on the real runner, on a throwaway repository, before #293. Any other result
 | CK-6 | From a job, look for `ACTIONS_CACHE_URL` | not set |
 | CK-7 | From a job, look for the Docker socket and the runner configuration | absent |
 | CK-8 | Leave a job that never ends running at the hour of the restore | VM restored, job gone |
-| CK-9 | Register a runner, never use it, wait for the cleanup | registration deleted |
+| CK-9 | Register a runner, never use it, wait for the scheduled cleanup | registration deleted without a manual run |
+| CK-10 | Stop the forge for longer than `OLDER_THAN`, start it again, open a pull request | a new runner is delivered and the job runs |
 
 Repeat CK-1 and CK-2 after each major upgrade of Forgejo (#305): the rights of the job token may
 change between versions.

@@ -64,8 +64,13 @@ Matrices MCDA : poids /100, notes 0–5, total /500.
      que le code de sortie : la VM n'est pas fiable.
    - La forge supprime les runners jamais utilisés :
      `cron.cleanup_offline_runners` activé, avec
-     `GLOBAL_SCOPE_ONLY=false` et un `OLDER_THAN` court (#290). Par
-     défaut, ils restent enregistrés sans limite.
+     `GLOBAL_SCOPE_ONLY=false`, un `OLDER_THAN` court et un `SCHEDULE`
+     au moins horaire, car le défaut est minuit (#290). Sans cette
+     tâche, ils restent enregistrés sans limite.
+   - Un runner qui attend un job depuis plus longtemps qu'un délai fixé,
+     inférieur à `OLDER_THAN`, est arrêté et remplacé. Sinon, après une
+     coupure de la forge, un runner supprimé par le nettoyage pourrait
+     passer pour un runner en attente (#289).
    - La politique du tailnet gagne une règle : Pi vers le tag du runner,
      port 22. Le tag garde sa seule sortie, le port 443 du Pi.
    - Proxmox restaure un instantané propre chaque nuit à heure fixe,
