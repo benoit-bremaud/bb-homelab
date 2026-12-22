@@ -6,21 +6,18 @@ everywhere, not just to specific file types. It extends the
 agent-agnostic brief in [AGENTS.md](../../AGENTS.md) §7 and the
 global rules in `~/.claude/CLAUDE.md`.
 
-## AI attribution — allowed, kept sober
+## AI attribution — none (no AI trace)
 
-Policy aligned on the global one on 2026-10-22 (it was STRICT before;
-the global policy was reversed on 2026-07-02 — transparency over
-concealment). Attribution is permitted, never mandatory, and never
-replaces real authorship of decisions.
+Policy aligned on the global no-AI-trace rule of 2026-11-07 (owner
+decision 2026-12-22, #171; it allowed a sober attribution since
+2026-10-22). No artefact carries a mark that an AI agent wrote,
+co-wrote or reviewed it:
 
-Allowed:
-
-- A `Co-Authored-By` AI trailer on commits (the standard harness
-  trailer)
-- A "Generated with …" footer on PR bodies
-
-The trailer belongs to commits and the footer to PR descriptions only:
-PR comments and commit bodies name no tool beyond them.
+- No `Co-Authored-By` AI trailer on commits, squash messages included
+  (`scripts/merge-pr.sh` filters the squash body and fails the merge
+  when `main` still holds a `Co-authored-by` line)
+- No "Generated with …" footer or AI signature on PR and issue bodies
+  or review comments
 
 Kept out of the documentation, so the audit trail stays about the
 infrastructure and not the tooling:

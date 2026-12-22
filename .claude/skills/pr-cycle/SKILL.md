@@ -141,13 +141,13 @@ Run this skill to execute the complete PR cycle for bb-homelab. The
 ## Phase E — Merge readiness + user approval
 
 1. **Verify all gate conditions** (per the `pr-workflow` skill §Merge gate):
-    - All required CI checks green
+    - `just gate` attested on the head SHA (signed note + commit status `gate`)
     - Auto-reviewer posted (requested ≠ posted)
     - Every comment addressed
     - mergeStateStatus = `CLEAN`
 
 2. **Present merge-readiness summary** to user, e.g.:
-    > "CI green (5/5 required), local SonarQube gate passed. Copilot posted X comments — all
+    > "`just gate` attested on `<sha>` (SonarQube passed). Copilot posted X comments — all
     > addressed in `<sha>`. mergeStateStatus CLEAN. Ready to merge PR #<n>?"
 
 3. **WAIT for user's explicit textual approval**: "ok", "ok merge",
@@ -155,10 +155,11 @@ Run this skill to execute the complete PR cycle for bb-homelab. The
 
 ## Phase F — Merge + cleanup
 
-1. **Squash merge with branch deletion**:
+1. **Squash merge of the attested head** (GitHub deletes the branch:
+    `delete_branch_on_merge` is on):
 
     ```bash
-    gh pr merge <n> --squash --delete-branch
+    mise x -- just merge <n>
     ```
 
     **NEVER** use `--auto`, `--admin`, or any bypass flag.

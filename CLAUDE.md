@@ -18,7 +18,7 @@ index pointing to the authoritative briefs.
      pattern, PROJECT_LOG discipline.
    - [`security-invariants.md`](.claude/rules/security-invariants.md) —
      loads at session start (no `paths:`, always relevant). AI
-     attribution policy (allowed, kept sober), secrets handling, repo
+     attribution policy (none, no AI trace), secrets handling, repo
      visibility (public), branch protection, risky actions, token
      rotation.
 3. [`.claude/skills/`](.claude/skills/) — **behaviour-scoped skills**
@@ -118,7 +118,7 @@ prompting.
 
 ## Quick sanity checklist before pushing
 
-1. `shellcheck` / `markdownlint-cli2` / `yamllint` pass locally.
+1. `mise x -- just check` passes (the pre-push hook runs it too).
 2. Local review of `origin/main...HEAD` done (`/review-local`).
    No `.env`, `*.pem`, `*.key`, `*.crt` staged.
 3. Commit subject follows Conventional Commits.

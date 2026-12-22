@@ -177,6 +177,11 @@ Sensibilité des matrices serrées :
   propriétaire a choisi le 2026-11-13 d'attendre des images d'Immich
   corrigées plutôt que de poser des exceptions (matrice « Failles
   Trivy »). screenshot-triage #3 attend ce déploiement.
+  Avenant du 2026-12-22 (#368) : `.trivyignore.yaml` porte des exceptions
+  datées sur ces images pour que `just gate` (#171) reste vert. Elles ne
+  valent que pour le gate : le déploiement reste suspendu, et le scan
+  d'avant déploiement de `services/immich/README.md` tourne sans le
+  fichier d'exceptions.
 - Caddy déclare le réseau externe `bb-homelab-proxy-immich` : il doit
   exister sur le Pi avant toute recréation de Caddy, même tant qu'Immich
   n'est pas déployé. Le créer juste après la fusion (boucle de

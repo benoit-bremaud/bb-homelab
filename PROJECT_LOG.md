@@ -2684,3 +2684,152 @@ was done and why, by date.
   (420) and a copy without pause (400). Setup and a "Kuma figé" runbook in
   `services/uptime-kuma/README.md`.
 - **Refs**: #344
+
+### PR #356 merged: Kuma watchdog live and tested (#344)
+
+- **Merge**: `de5997a`, owner waiver, no `just gate` in this repository
+  yet (#171).
+- **Verified on the Pi**: `git pull` to `de5997a`, the 5 backup-script
+  tests pass; a manual Kuma backup exits 0 with its heartbeat.
+- **Watchdog**: Healthchecks.io check `bb-homelab/uptime-kuma-alive`
+  (5 min period, 10 min grace) and Kuma HTTP monitor #24
+  `healthchecks-uptime-kuma-alive` (300 s, 2 retries, no notification).
+  Freeze test: `docker pause` at 14:41, Telegram alert at 14:55.
+- **Healthchecks.io cleanup**: new checks tick every integration by
+  default; email and native Telegram are now off on all 4 checks, only the
+  down-only webhook stays.
+- **Clearer alerts (owner decision, MCDA)**: Healthchecks.io webhook text
+  "PANNE + probable cause" (425) over adding an action line (405) and the
+  old text (345); Kuma message template that adapts its sentence to push
+  or HTTP monitors (415) over a plain title (395) and Kuma's default
+  (345). Both formats are in the Kuma README.
+- **Incident after the test**: after the 25 min pause, `docker unpause`
+  left Kuma refusing every push with HTTP 404
+  (`SQLITE_CONSTRAINT` on `stat_hourly`): about 50 min of false DOWN
+  alerts on the push monitors. `docker restart` fixed it; the README test
+  and runbook now say to restart, never unpause, after a long freeze.
+  Tracked in #362.
+- **Kuma cleanup**: monitors `ZZ-TEST-alerte` (old test, always down)
+  and `backup-jellyfin` (Jellyfin stopped, backup cron removed) deleted.
+- **Follow-ups**: #357 (same pause fix for n8n and Vaultwarden), #362,
+  home-infra-watchdog#21 and #22.
+- **Refs**: #344, PR #356, #362
+
+### ADR 0016: hardened CI baseline for Forgejo (#349)
+
+- **What**: ADR 0016 supplements ADR 0013 after a study against OWASP
+  Top 10 CI/CD Security Risks, the OWASP CI/CD Security Cheat Sheet, the
+  Forgejo v15 Actions security docs, SLSA and NIST SP 800-204D. Four
+  `just` tiers (L0 fast on pre-commit and commit-msg, L1 check on
+  pre-push and Forgejo pull requests, L2 gate local and attested, weekly
+  drift) and six gaps, each tracked.
+- **Why**: nothing is enforced today: no `justfile`, no git hooks, no
+  attestation, Forgejo Actions off, GitHub Actions disabled; SonarQube
+  and gitleaks run only in a hand-launched review.
+- **Decision (owner, MCDA)**: SonarQube stays in `just gate`, Forgejo
+  requires the `gate` status on `main` (455) over a tokenless forge job
+  reading the analysis (385) and a SonarQube token as a forge secret
+  (265). The status is declarative; the signed note checked by
+  `just merge` stays the proof; on Forgejo it waits for #311.
+- **Gaps → issues**: ephemeral and hardened runner (#289), forks and
+  repository creation bounded (#351), signed commits with instance and
+  bot signing keys (#287), tag and digest on the public images of the
+  eight tag-only services (#352), Forgejo security announcements and audit-log retention
+  (#353), SonarQube Community Build single-branch check (#337).
+- **automated review (Must Have)**: tag-only list was six services, not
+  eight; L1 and weekly drifted from ADR 0013; the OWASP mapping credited
+  ADR 0013 with controls it lacks. **(Should Have)**: gate status
+  declarative and #311 dependency, signing-key prerequisite, commit-msg
+  hook, `typos` excluding French documents, ephemeral claim narrowed,
+  log retention split. Push gate open after three rounds.
+- **Follow-ups**: #359 (security-invariants still lists required
+  GitHub checks), #360 (GitHub automated-review ruleset still active).
+- **Merge**: `7bcf925`, owner waiver, no `just gate` in this repository
+  yet (#171).
+- **Refs**: #349, PR #355, #359, #360
+
+### PR #366 merged: local CI with just fast, check, gate and merge (#171)
+
+- **Merge**: `0517b36`, owner waiver (bootstrap): `just gate` red on
+  pre-existing image CVEs (#368), and `.github/allowed_signers` not yet on
+  `main`, so `just merge` could not verify. Last merge through
+  `gh pr merge`: from now on only `mise x -- just merge <n>` merges, on a
+  head that carries the signed `gate` attestation.
+- **What**: pinned toolchain (`mise.toml` + `mise.lock`), lefthook hooks
+  (L0 on commit, L1 on push), recipes `fast`, `check` (lint, full-history
+  gitleaks, env-file guard, every test suite), `gate` (check, SonarQube,
+  Trivy on the 19 service images, attestation), `merge`, `qa-pi`; wiring
+  tests in `scripts/test-local-ci.sh` (54 checks). L1 runs in 10–14 s.
+- **Fix**: ten `grep -q` at the end of a pipe under `pipefail` in the Pi
+  scripts (shellcheck 0.12, SC2337).
+- **Owner decisions (MCDA)**: scope with attestation (395/500); SC2337
+  fixed in place (410); AI attribution aligned on the no-AI-trace rule
+  (440); `delete_branch_on_merge` enabled on GitHub (460); Trivy red
+  handled by a waiver and a triage issue (440).
+- **Review**: automated review (Must Have): 6 in round 1, all fixed;
+  push gate open in round 2. Report:
+  `docs/architecture/review-local/2026-12-22-ci-171-add-just-gate-recipe.md`.
+- **First `just gate`**: red on Trivy (forgejo, immich-server, immich
+  postgres, vaultwarden; n8n not scanned, Docker Hub rate limit).
+  Triaged in #368, PR #372 `da4cf8c` (entry below).
+- **Follow-ups**: #365 (remaining ADR 0016 L1 checks); PR #367, a
+  duplicate attempt at #171, closed unmerged.
+- **Refs**: #171, PR #366, #365, #368
+
+### PR #372 merged: Critical CVE triage, just gate green on Trivy (#368)
+
+- **Merge**: `da4cf8c`, first merge through `mise x -- just merge`, on the
+  attested head `06cb6e1` (gate green: check, SonarQube, Trivy on the 19
+  service images; popcorntv is a local build and is not scanned).
+- **Triage** (Trivy 0.77.0, DB 2026-12-22): the unmapped findings were
+  anyio and certifi in immich-machine-learning, cross-spawn and mongodb
+  in Uptime Kuma and n8n. The new DB also flagged gosu in the Penpot
+  `postgres:15.20`.
+- **Owner decisions (MCDA)**: bump Forgejo to `15.0.14-rootless` (455)
+  and Vaultwarden to `1.38.0` (410), both scan clean; keep n8n 2.47.2
+  under 30-day waivers (410), upgrade tracked in #371; pull n8n from
+  `docker.io` instead of the `docker.n8n.io` proxy (475), same digest, so
+  the scan uses the Docker Hub login; Immich waivers serve the gate only
+  (455): ADR 0010 amended, the pre-deploy scan runs without the waiver
+  file, the deploy stays suspended.
+- **Waivers**: 17 new entries in `.trivyignore.yaml` and the expired n8n
+  brotli waiver (CVE-2026-111497) renewed once; purl-scoped, expiring
+  2027-01-21 (30 days: n8n-only, immich-server, immich-machine-learning)
+  or 2027-02-20 (60 days: Immich Postgres, Kuma and n8n npm packages,
+  gosu).
+- **Review**: automated review (Must Have): 2 in round 1 (Immich waivers
+  against ADR 0010; Vaultwarden 1.38.0 passkey failures not counted by
+  `login-alert.sh`), both fixed; push gate open in round 2. Report:
+  `docs/architecture/review-local/2026-12-22-fix-368-trivy-image-triage.md`.
+- **Pending on the Pi** (owner): deploy Forgejo, then Vaultwarden after a
+  backup (1.38.0 adds a DB migration). The next `up -d` of n8n recreates
+  it and restarts cloudflared (same digest).
+- **Follow-ups**: #371 (n8n upgrade); the Jellyfin and Kuma protobufjs
+  waivers expire on 2027-01-04 (#219).
+- **Refs**: #368, PR #372, #371, #219, ADR 0010
+
+### PR #373 merged: UML of the Forgejo CI runner (#282)
+
+- **Merge**: `e88847b`, through `mise x -- just merge`, on the attested
+  head `42c3f94` (gate green; popcorntv is a local build and is not
+  scanned).
+- **What**: deployment and pull request sequence diagrams under
+  `docs/architecture/diagrams/forgejo-ci/`, matching ADR 0013 and
+  ADR 0016, linked from both ADRs and the Forgejo docs. They describe the
+  target: nothing is installed on the runner side yet.
+- **Owner decision (MCDA)**: one sequence, the pull request check only
+  (450/500); the weekly run is not modelled.
+- **Review**: automated review (Must Have): 3 in round 1 (required `gate`
+  status and signed commits missing, runner drawn as persistent, image
+  Trivy scan listed as local only) and 2 in round 2 (job token rights,
+  place of the Caddy refusal), all fixed; push gate open from
+  round 3, confirmed in round 4. Report:
+  `docs/architecture/review-local/2026-12-22-docs-282-model-forgejo-ci-runner.md`.
+- **Open risks, recorded on #283**: re-registration credential of the
+  ephemeral runner, cache server open to jobs by default, job token
+  rights on a same-repository branch (the Forgejo v15 docs contradict
+  each other), Caddy refusal condition (#288).
+- **Follow-ups**: #283 (threat model) is next; ADR 0016 still says the
+  Forgejo path of `attest.sh` and `just merge` awaits #311, but both
+  scripts already contain it; to settle in #311.
+- **Refs**: #282, PR #373, #283, #288, #289, #311, ADR 0013, ADR 0016

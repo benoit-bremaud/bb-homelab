@@ -285,6 +285,9 @@ leurs totaux.
 - Dépôt privé `benoit/lenovo-st50v2-server` sur la forge : issues 3 à 5
   (Proxmox, durcissement, accès tailnet), issue 11 (migration de
   Forgejo)
+- Diagrammes (#282) :
+  [déploiement](../architecture/diagrams/forgejo-ci/08-deployment.md),
+  [contrôle d'une pull request](../architecture/diagrams/forgejo-ci/02-sequence-pull-request-check.md)
 - [ADR 0011](0011-forgejo-git-forge.md) — décision 5 remplacée par cet
   ADR
 - [ADR 0014](0014-forgejo-role-against-github.md) — rôle de Forgejo

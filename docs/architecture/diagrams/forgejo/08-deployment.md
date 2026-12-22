@@ -31,7 +31,7 @@ flowchart TB
         caddy["«artifact» caddy:2.11.8"]
       end
       subgraph netfj ["bb-homelab-proxy-forgejo"]
-        fj["«artifact» forgejo:15.0.12-rootless (uid 1000)"]
+        fj["«artifact» forgejo:15.0.14-rootless (uid 1000)"]
       end
       subgraph netkuma ["bb-homelab-proxy-uptime-kuma"]
         kuma["«artifact» louislam/uptime-kuma"]
@@ -79,8 +79,9 @@ les arêtes.
 - **Données** : tout l'état vit sous `/mnt/appdata/forgejo` (dépôts,
   base SQLite, configuration). `create_host_path: false` empêche un
   démarrage sur la carte SD si le HDD n'est pas monté.
-- **Hors périmètre** : pas de runner Forgejo Actions, pas d'inscription
-  ouverte, pas d'exposition Internet.
+- **Hors périmètre** : runner Forgejo Actions (cible décrite dans
+  [`../forgejo-ci/08-deployment.md`](../forgejo-ci/08-deployment.md)),
+  inscription ouverte, exposition Internet.
 - **Anti-pattern évité** : faire passer git par le sshd de l'hôte
   (compte `git` système et script relais), qui lie la forge à la
   configuration SSH d'administration du Pi.

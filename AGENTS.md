@@ -46,7 +46,7 @@ When adding something, ask: which layer does it belong to? If unclear, write an 
 ### Pre-push and pre-merge gates
 
 - **Before every push** (no trivial-diff exception): a local read-only review of `origin/main...HEAD`, findings classified Must / Should / Nice / Disagree, every Must Have fixed. Claude Code: command `/review-local`.
-- **Before every merge**, on the head SHA being merged, all green or no merge: (1) full checks — `shellcheck`, `markdownlint`, `yamllint`, `hadolint` (run in CI), plus `docker compose config` and `caddy validate` where touched (manual, not in CI); (2) coverage — N/A for pure infra/docs diffs, state it explicitly; doc coverage: every new service has a README; (3) local SonarQube gate (`sonar-scanner -Dsonar.qualitygate.wait=true`, project `bb-homelab`; the server is not reachable from CI); (4) `gitleaks` + manual diff read for secrets; (5) QA on the real artefact — see [docs/architecture/qa/](docs/architecture/qa/README.md).
+- **Before every merge**, on the pushed head SHA, all green or no merge: `mise x -- just gate` (§ 5) runs the full checks, the local SonarQube gate and Trivy on the service images, then attests that SHA (signed note + commit status `gate`). By hand on top: `caddy validate` where the Caddyfile changed; coverage N/A for infra/docs diffs, stated explicitly; every new service has a README; a manual diff read for secrets; QA on the real artefact — see [docs/architecture/qa/](docs/architecture/qa/README.md).
 - **Merge-approval question** (exact wording, only after CI, the local SonarQube gate and every open comment are verified): « J'ai contrôlé, et je te confirme que toute la CI est verte, SonarQube est lui aussi content, et tous les commentaires ouverts dans l'onglet conversation dans GitHub ont bel et bien eu une réponse inline, dans ce cas m'autorises-tu à merger cette PR ? »
 
 ### Chats and decisions
@@ -59,12 +59,12 @@ When adding something, ask: which layer does it belong to? If unclear, write an 
 - Open a PR with the template from CONTRIBUTING.md. End the body with `Closes #<issue>`.
 - Add the PR to the project board, assign labels, assignee, milestone — see the API recipe in the user's global instructions.
 - **Never merge autonomously.** Full gate:
-  1. All required CI checks green.
+  1. `just gate` attested on the head SHA.
   2. Automated reviewer (Copilot) has **posted** its review (requested ≠ posted).
   3. Every review comment addressed inline with priority (Must / Should / Nice / Disagree).
   4. Present a merge-readiness summary to the human.
   5. Wait for explicit human approval.
-  6. Only then `gh pr merge --squash --delete-branch`.
+  6. Only then `mise x -- just merge <n>`: it squashes only when the head SHA carries the gate attestation, and GitHub deletes the branch (`delete_branch_on_merge`). The user-level hook `~/.claude/hooks/gh-merge-gate.sh` refuses `gh pr merge` and the API once `scripts/attest.sh` is on `main`.
 - Never use `--auto` or `--admin` unless the human explicitly asks.
 - Do not resolve review conversations programmatically — that is the human's action.
 
@@ -80,18 +80,19 @@ Then append a dated entry to [PROJECT_LOG.md](PROJECT_LOG.md) referencing the PR
 
 ## 5. CI checks
 
-Eight workflows live in [.github/workflows/](.github/workflows/). Actions are pinned by SHA.
+GitHub Actions is disabled: the files in [.github/workflows/](.github/workflows/) no longer run and go away with #314. Every check runs locally.
 
-Required on `main` (branch protection): `gitleaks`, `shellcheck`, `hadolint`, `markdownlint`, `yamllint`. Public-only (gated by visibility): `codeql`, `dependency-review`, `scorecard`.
-
-Run locally before pushing:
+Local CI (ADR 0016, `justfile`): the tools are pinned in `mise.toml` / `mise.lock`, the hooks in `lefthook.yml`.
 
 ```bash
-shellcheck bootstrap/*.sh services/**/scripts/*.sh
-npx -y markdownlint-cli2 '**/*.md'
-yamllint .
-hadolint services/**/Dockerfile   # when a Dockerfile exists
+mise x -- just setup   # once per clone: toolchain + git hooks
+mise x -- just fast    # L0, pre-commit: staged secrets, shellcheck, yamllint, markdownlint
+mise x -- just check   # L1, pre-push: the same on the whole repo, gitleaks on the full history, offline links, compose syntax, wiring tests
+mise x -- just gate    # L2, before every merge, on the pushed head: L1 + SonarQube + Trivy on the images, then the attestation
+mise x -- just merge <n>
 ```
+
+`just gate` needs `sonar-scanner` on `PATH` and `SONAR_TOKEN` set; the attestation is signed with the SSH key listed in `.github/allowed_signers`.
 
 Never skip a required check with `--no-verify`, `--admin`, or by editing branch protection. If a check flakes, fix the root cause.
 
@@ -136,7 +137,7 @@ There is no top-level `Makefile`, `package.json`, or build system — each servi
 
 - **Public repository (since 2026-06-16).** The Public Release Checklist in CONTRIBUTING.md (the source of truth) was satisfied before the flip. Every commit is now world-readable: a leaked secret is public immediately, so rotate-then-scrub is mandatory if one slips in.
 - **No secrets in git.** `.env` and `.env.*` are gitignored. `.env.example` carries placeholders only. Credentials for n8n workflows live in the n8n UI, not in `.env`.
-- **AI attribution: allowed, kept sober** (policy aligned on the global one, 2026-10-22). A `Co-Authored-By` trailer on commits and a "Generated with" footer on PR bodies are permitted. Docs, README, `PROJECT_LOG.md` and code comments carry no AI tool or brand names; reviewers appear as `automated review (X)`. Exceptions: see `.claude/rules/security-invariants.md`.
+- **AI attribution: none** (global no-AI-trace rule, aligned 2026-12-22). No `Co-Authored-By` AI trailer on commits or squash messages, no "Generated with" footer on PR or issue bodies; `just merge` filters the squash body. Docs, README, `PROJECT_LOG.md` and code comments carry no AI tool or brand names; reviewers appear as `automated review (X)`. Exceptions: see `.claude/rules/security-invariants.md`.
 - Never force-push to `main` or `master`. Never commit `.env`, `*.pem`, `*.key`, `*.crt`.
 
 ## 8. Image and tooling pins

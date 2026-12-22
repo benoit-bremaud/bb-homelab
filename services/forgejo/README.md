@@ -6,6 +6,8 @@ sur le tailnet via `https://git.bb-homelab.local` (issue #260,
 
 Schéma de déploiement :
 [`08-deployment.md`](../../docs/architecture/diagrams/forgejo/08-deployment.md).
+Runner de CI (cible, non installé) :
+[`forgejo-ci/08-deployment.md`](../../docs/architecture/diagrams/forgejo-ci/08-deployment.md).
 
 ## Stack
 
