@@ -42,7 +42,7 @@ die() { printf '[penpot-backup] ERROR: %s\n' "$*" >&2; exit 1; }
 command -v docker >/dev/null || die "docker not found in PATH"
 command -v tar >/dev/null || die "tar not found in PATH"
 for c in "${DB_CONTAINER}" "${APP_CONTAINER}"; do
-  docker ps --format '{{.Names}}' | grep -qx "${c}" || die "container '${c}' is not running"
+  docker ps --format '{{.Names}}' | grep -x "${c}" > /dev/null || die "container '${c}' is not running"
 done
 
 (umask 077; mkdir -p "${BACKUP_DIR}")

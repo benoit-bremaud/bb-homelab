@@ -29,7 +29,7 @@ command -v docker >/dev/null || die "docker not found in PATH"
 # The dump dir is created by hand (services/immich/BACKUP.md): a missing dir
 # means the HDD is not mounted, and the dump must not land on the SD card.
 [ -d "${DUMP_DIR}" ] || die "dump dir '${DUMP_DIR}' missing (HDD not mounted?)"
-docker ps --format '{{.Names}}' | grep -qx "${CONTAINER}" \
+docker ps --format '{{.Names}}' | grep -x "${CONTAINER}" > /dev/null \
   || die "container '${CONTAINER}' is not running"
 
 trap 'rm -f "${DUMP}.part"' EXIT

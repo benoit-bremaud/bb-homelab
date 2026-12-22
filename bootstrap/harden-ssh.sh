@@ -238,7 +238,7 @@ step_configure_ufw() {
 
   case "$SSH_UFW_SCOPE" in
     any)
-      if ufw status | grep -qE '^22/tcp[[:space:]]+ALLOW[[:space:]]+Anywhere'; then
+      if ufw status | grep -E '^22/tcp[[:space:]]+ALLOW[[:space:]]+Anywhere' > /dev/null; then
         log "ufw already allows 22/tcp from anywhere."
       else
         log "ufw: allowing 22/tcp from anywhere"
@@ -249,7 +249,7 @@ step_configure_ufw() {
       # SSH_LAN_CIDR was validated against a CIDR regex in preflight,
       # so splatting is safe here — but we still pass each token as a
       # separate quoted argument, not as a single split string.
-      if ufw status | grep -qE "22/tcp[[:space:]]+ALLOW[[:space:]]+${SSH_LAN_CIDR//./\\.}"; then
+      if ufw status | grep -E "22/tcp[[:space:]]+ALLOW[[:space:]]+${SSH_LAN_CIDR//./\\.}" > /dev/null; then
         log "ufw already allows 22/tcp from ${SSH_LAN_CIDR}."
       else
         log "ufw: allowing 22/tcp from ${SSH_LAN_CIDR}"
@@ -257,7 +257,7 @@ step_configure_ufw() {
       fi
       ;;
     tailscale)
-      if ufw status | grep -qE '22/tcp[[:space:]]+ALLOW[[:space:]]+100\.64\.0\.0/10'; then
+      if ufw status | grep -E '22/tcp[[:space:]]+ALLOW[[:space:]]+100\.64\.0\.0/10' > /dev/null; then
         log "ufw already allows 22/tcp from Tailscale CGNAT range."
       else
         log "ufw: allowing 22/tcp from Tailscale (100.64.0.0/10)"
@@ -266,7 +266,7 @@ step_configure_ufw() {
       ;;
   esac
 
-  if ! ufw status | head -1 | grep -q "Status: active"; then
+  if ! ufw status | head -1 | grep "Status: active" > /dev/null; then
     warn "ufw is installed but inactive. Enable it explicitly with 'sudo ufw enable' once you've confirmed the rules above are correct."
   fi
 }
