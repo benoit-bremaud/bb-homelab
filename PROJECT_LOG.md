@@ -2944,13 +2944,16 @@ was done and why, by date.
   or firewall rule exists yet, and the Pi service still runs.
 - **Owner decisions (MCDA)**: VM of 6 GiB now (380/500) over a VM after
   the memory upgrade (345) and staying on the Pi (295); two sessions at
-  a time, as on the Pi today; ADR 0018 first, then the runner VM (#288,
-  4 GiB), so Penpot waits for the memory upgrade (375/500).
+  a time, as on the Pi today; merge ADR 0018 first, then start the
+  runner VM (#288, 4 GiB) before the memory upgrade (375/500). The
+  Penpot and SonarQube VMs on the Lenovo wait for that upgrade.
 - **Review**: automated review (Must Have): 1, the draft superseded the
   hardening of ADR 0015 that it reuses. **(Should Have)**: DNS, NAT and
   ports were missing, so the VM had no working way out; other VMs not
   refused; monitoring lost without being stated; shared `HOME` with two
-  sessions. All fixed; push gate open in round 2.
+  sessions. All fixed; push gate open in round 2. The last commit
+  (`e8e3f5f`, remaining remarks) had no further local round; the
+  automated review on the PR found nothing on it. No report committed.
 - **Open points for the VM**: NAT together with the Proxmox firewall is
   untested, and no path from the Lenovo to Uptime Kuma is open yet.
 - **Follow-up**: PR #358 (two sessions on the Pi) uses ADR number 0017,
