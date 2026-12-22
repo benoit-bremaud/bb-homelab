@@ -95,10 +95,11 @@ Légende :
   le port 443, refus Caddy sur tous les sites sauf la forge (ADR 0013,
   décision 7). L'ACL seule ne suffit pas : le port 443 sert tous les
   sites. Le port SSH :2222 reste fermé au runner, qui clone en HTTPS.
-- **Refus Caddy à écrire à part** : le filtre `tailnet_only` actuel
-  laisse passer tout le tailnet, et ses chemins de santé sont ouverts à
-  tous. Le refus du runner demande son propre filtre, sans exception de
-  chemin (#289).
+- **Refus Caddy** : à ajouter dans le bloc `tailnet_only`, pour que
+  chaque nouveau site en hérite, mais avec sa propre condition. Le
+  filtre actuel laisse passer tout le tailnet et ouvre les chemins de
+  santé. Aucune exception de chemin pour le runner ; seul le site de la
+  forge l'accepte (#288).
 - **Nom et certificat de la forge** : le runner, le démon Docker et le
   conteneur du job doivent résoudre `git.bb-homelab.local` et faire
   confiance à l'autorité interne de Caddy (#289).

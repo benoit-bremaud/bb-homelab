@@ -41,6 +41,7 @@ sequenceDiagram
     RN->>FJ: demande un job (HTTPS sortant)
     FJ-->>RN: aucun job
   end
+  RN->>FJ: demande un job
   FJ-->>RN: job et jeton du job
 
   RN->>DK: crée le conteneur du job (non privilégié, sans socket Docker)
@@ -77,11 +78,19 @@ sequenceDiagram
 - **Historique complet au checkout** : `just check` lance gitleaks sur
   tout l'historique. Un clone superficiel passerait au vert sans presque
   rien analyser.
-- **Workflow et jeton d'une pull request** : le déclencheur
-  `pull_request_target` est exclu, car il donne au job un jeton en
-  écriture et l'accès aux secrets. Pour une branche du même dépôt, les
-  droits du jeton ne sont pas précisés par la documentation de
-  Forgejo : à vérifier et à réduire au minimum (#283, #292).
+- **Jeton du job, risque ouvert** : pour une branche du même dépôt, la
+  documentation de Forgejo v15 se contredit. La page
+  [Basic concepts](https://forgejo.org/docs/v15.0/user/actions/basic-concepts/)
+  donne au jeton un droit d'écriture (pousser, fusionner), la page
+  [Security](https://forgejo.org/docs/v15.0/user/actions/security/) le
+  lui refuse. Supposer l'écriture jusqu'au test : le code d'une pull
+  request pourrait alors pousser, voire poster le statut `gate` et
+  fusionner sans `just merge` (#283, #292).
+- **`pull_request_target` exclu** : il donne toujours au job un jeton en
+  écriture et l'accès aux secrets.
+- **Runner suivant** : le relancer après la suppression demande un nouvel
+  enregistrement, point ouvert décrit dans
+  [`08-deployment.md`](08-deployment.md).
 - **Runner absent** : le statut CI reste « en attente », donc la fusion
   est refusée.
 - **À vérifier au premier run** : la référence extraite par `checkout`
