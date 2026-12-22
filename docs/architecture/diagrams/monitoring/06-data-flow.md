@@ -22,6 +22,7 @@ flowchart LR
   kuma["Uptime Kuma"] -->|"active probe (HTTPS via Caddy)"| svc["Pi services — n8n, Caddy"]
   svc -.->|"response → derived up/down"| kuma
   timer["Pi 5 timer"] -->|"heartbeat: check id + timestamp"| hc["Healthchecks.io"]
+  kuma -.->|"liveness ping + Secret: ping URL (#344)"| hc
 
   kuma -->|"alert: service name, status, time"| bot["bb-infra-alerts bot"]
   hc -.->|"webhook payload + Secret: bot token"| bot
@@ -38,6 +39,10 @@ flowchart LR
   **bot token**. It lives in the Healthchecks.io integration config and
   the password manager — never in git. Rotating it = re-issue via
   BotFather + update the webhook.
+- **Secret edge** (`kuma -.-> hc`): Kuma's liveness ping URL
+  (`uptime-kuma-alive`, #344) is a bearer secret: anyone holding it can
+  fake pings. It lives in the Kuma database and the password manager —
+  never in git.
 - **PII edge** (`bot -.-> phone`): the only quasi-personal datum is the
   destination `chat_id` (the owner's Telegram id). No other PII transits.
 - **What does NOT flow off-site**: service contents, logs, n8n data —

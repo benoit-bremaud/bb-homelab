@@ -48,8 +48,12 @@ TMP="$(mktemp -d)"
 PAUSED=false
 cleanup() {
   if [ "${PAUSED}" = "true" ]; then
-    docker unpause "${CONTAINER}" >/dev/null 2>&1 \
-      || log "warning: failed to unpause '${CONTAINER}' — run: docker unpause ${CONTAINER}"
+    # A failed unpause can mean a stuck cgroup (#344): restart instead.
+    if ! docker unpause "${CONTAINER}" >/dev/null 2>&1; then
+      log "unpause failed — restarting ${CONTAINER} so it is not left frozen"
+      docker restart "${CONTAINER}" >/dev/null 2>&1 \
+        || log "warning: restart failed — run: docker restart ${CONTAINER}"
+    fi
   fi
   rm -rf "${TMP}" "${ARCHIVE}.part"
 }
@@ -58,8 +62,19 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 
 log "pausing ${CONTAINER} and copying: $*"
+# Set before the pause: a signal while it runs must still resume the container.
 PAUSED=true
-docker pause "${CONTAINER}" >/dev/null
+if ! docker pause "${CONTAINER}" >/dev/null; then
+  PAUSED=false
+  # A freeze that times out can leave the cgroup frozen while Docker still
+  # reports the container as running, so `docker unpause` is refused and the
+  # service hangs until restarted (#344). Restart it, then fail: no archive
+  # and no heartbeat tonight, so the backup push monitor alerts.
+  log "pause failed — restarting ${CONTAINER} so it is not left frozen"
+  docker restart "${CONTAINER}" >/dev/null \
+    || log "warning: restart failed — run: docker restart ${CONTAINER}"
+  die "pause of '${CONTAINER}' failed, no backup this run"
+fi
 for path in "$@"; do
   dest="${TMP}/$(printf '%s' "${path#/}" | tr '/' '_')"
   mkdir -p "${dest}"

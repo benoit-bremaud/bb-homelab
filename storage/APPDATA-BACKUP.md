@@ -286,3 +286,9 @@ Après migration, Forgejo pèse environ 1,5 Go (1 148 Mo de dépôts
   copie par `rsync`. À vérifier sur le premier lot de dépôts migrés
   (#306).
 - Le conteneur ne répond pas pendant la pause.
+- Si `docker pause` échoue, le script redémarre le conteneur puis sort en
+  erreur, sans archive ni ping : le moniteur Push alerte. Un gel du cgroup
+  qui dépasse 10 s peut en effet laisser le conteneur figé alors que
+  Docker le croit actif ; `docker unpause` est alors refusé. Incident du
+  2026-12-16 : Kuma est resté figé cinq jours sans alerte (#344).
+  Test : `bash storage/tests/appdata-backup-test.sh`.

@@ -46,6 +46,7 @@ flowchart LR
   end
 
   hcping -->|"heartbeat every N min"| hc
+  kuma -->|"liveness ping every 5 min (#344)"| hc
   kuma -->|"notify on DOWN"| bot
   hc -->|"webhook: down only"| bot
   bot --> user
@@ -53,10 +54,15 @@ flowchart LR
 
 ## Notes
 
-- **Single egress for the dead-man's-switch**: only `hc-ping job → hc`
-  leaves the site as an outbound heartbeat. If the Pi, mains, or WAN
+- **Egress for the dead-man's-switch**: only the heartbeats to `hc`
+  (`hc-ping job` and the Kuma liveness ping) leave the site. If the Pi, mains, or WAN
   dies, that heartbeat stops and Healthchecks.io alerts from off-site —
   the whole point of layer 2 (ADR 0004).
+- **Kuma watches itself through hc**: Kuma pings its own
+  Healthchecks.io check (`uptime-kuma-alive`) from an HTTP monitor. If
+  Kuma freezes or stops, the pings stop and Healthchecks.io alerts — the
+  only current way to catch a failure of the prober itself (incident 2026-12-16,
+  #344).
 - **Single alert sink**: every layer converges on one `bb-infra-alerts`
   bot. No layer talks to the user directly by another channel.
 - **Pi 3 is dashed/planned**: it watches the Pi 5 for *isolated*

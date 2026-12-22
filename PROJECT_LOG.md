@@ -2652,3 +2652,35 @@ was done and why, by date.
 - **Merge**: `5bfeee9`, owner waiver, no `just gate` in this repository
   yet (#171).
 - **Refs**: #348, PR #350
+
+## 2026-12-22
+
+### Uptime Kuma froze unalerted for five days (#344)
+
+- **What happened**: on 2026-12-16 at 03:15:01 the nightly appdata
+  backup ran `docker pause` on Kuma; runc timed out after 10 s waiting
+  for the cgroup to freeze. The cgroup stayed frozen while Docker still
+  reported the container as running, so the script's `docker unpause`
+  was refused (`is not paused`), every health check failed with
+  `cannot exec in a paused container`, and the next five backups failed
+  with `container not running`. `docker restart` on 2026-12-21 fixed it.
+  No alert: Kuma cannot alert on itself.
+- **Root cause evidence**: backup log, `dockerd` journal. The kernel log
+  shows no OOM, USB reset or hung task, so what slowed the freeze is
+  unknown (likely an SQLite write waiting on the USB HDD).
+- **Fix**: `appdata-backup.sh` now restarts the container when the pause
+  or the unpause fails, then exits non-zero without archive or heartbeat,
+  so the backup push monitor alerts; a signal during the pause still
+  resumes the container. Covered by `storage/tests/appdata-backup-test.sh`.
+- **automated review (Must Have)**: the pause flag is set before
+  `docker pause`, so a signal during the pause cannot leave the container
+  paused. **(Should Have)**: restart on a failed unpause, health-log
+  runbook command, Kuma ping edge in the data-flow diagram, bot inventory.
+- **Watchdog (owner decision, MCDA)**: Kuma pings a new Healthchecks.io
+  check `uptime-kuma-alive` through an HTTP monitor (470) over extending
+  `home-infra-watchdog` service-checks (400), a new script in this
+  repository (395) and a restart timer with direct Telegram (310).
+  Backup fix: restart on a failed pause (445) over stop/start each night
+  (420) and a copy without pause (400). Setup and a "Kuma figé" runbook in
+  `services/uptime-kuma/README.md`.
+- **Refs**: #344
