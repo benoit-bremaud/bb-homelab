@@ -179,6 +179,10 @@ Double-click the `.crt`, choose "Install Certificate" → "Local Machine"
 
 5. Add the `<svc>.bb-homelab.local` line to the client's `/etc/hosts`.
 
+Keep `import tailnet_only` before any other `respond` of the site, and put
+a `respond` without a matcher inside a `handle` block: at site level it
+would hide the rest of the site (#329).
+
 ## Phase 2 — migrating to public HTTPS when a domain is bought
 
 When decision #28 (domain purchase) lands, swap `tls internal` for
@@ -219,7 +223,10 @@ internal CA root can then be uninstalled from every client device.
 - **No basic auth at this layer yet.** Caddy enforces network access
   itself: the `tailnet_only` snippet answers 403 to any client outside
   the Tailscale ranges, except each site's exact health path and `/api/push/*` on Kuma
-  (ADR 0009, #217).
+  (ADR 0009, #217). The global option `order respond before redir` makes
+  this 403 run before any `redir`, `handle` or `route` of a site (#329).
+  `tests/tailnet-filter-test.sh`, run by `just test`, checks it on every
+  site of the Caddyfile (needs Docker).
   When adding services with stronger auth needs (Vaultwarden, etc.),
   layer Caddy's `basicauth` or forward-auth directives per-route.
 

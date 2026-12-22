@@ -111,8 +111,8 @@ Légende :
 - **Refus Caddy** : à ajouter dans le bloc `tailnet_only`, pour que
   chaque nouveau site en hérite, mais avec sa propre condition et sans
   exception de chemin ; seul le site de la forge accepte le runner
-  (#288). Sans effet sur un site écrit avec des blocs `handle` : corriger
-  d'abord PopCornTV (#329). Règle testée : [modèle de menaces](../../../security/threat-model-forgejo-runner.md).
+  (#288). L'option globale `order respond before redir` du Caddyfile le
+  fait passer avant les blocs `handle` d'un site (#329). Règle testée : [modèle de menaces](../../../security/threat-model-forgejo-runner.md).
 - **Nom et certificat de la forge** : le runner, le démon Docker et le
   conteneur du job doivent résoudre `git.bb-homelab.local` et faire
   confiance à l'autorité interne de Caddy (#289).

@@ -9,16 +9,26 @@
 # laptops). Copy it from the container after the first start:
 #   docker exec bb-homelab-caddy cat /data/caddy/pki/authorities/local/root.crt
 # See services/caddy/README.md for the full install procedure.
-# (no global options block — admin API listens on its default
-# localhost:2019 inside the container only; not exposed to the host
-# or to any backend network. Required by `caddy reload` to
-# apply Caddyfile changes without restarting the container.)
+# The admin API keeps its default, localhost:2019 inside the container
+# only; not exposed to the host or to any backend network. Required by
+# `caddy reload` to apply Caddyfile changes without restarting the
+# container.
+
+# Run every `respond` before `redir` and `handle` (#329). In Caddy's
+# default order it runs after them, so a site built with `handle` blocks
+# answered before the 403 of `tailnet_only`. Consequence: a `respond`
+# without a matcher at site level hides the rest of its site; put it in a
+# `handle` block.
+{
+	order respond before redir
+}
 
 # ---- Tailnet-only guard (ADR 0009, #200) ----
 # Every site refuses clients outside the Tailscale ranges with a 403. A
 # compromised backend shares a network with Caddy and arrives from a
 # Docker IP, so it gains nothing by going through Caddy beyond the health
-# paths and Kuma's token-gated push (#217). The arguments
+# paths and Kuma's token-gated push (#217). Import it before any other
+# `respond` of the site: they run in the order written. The arguments
 # are the paths left open: the service's exact health path, so Uptime
 # Kuma (also on a Docker IP) can probe it, and, on Kuma only, the push
 # endpoints the Pi's own scripts call through 127.0.0.1 (#161), which
@@ -233,8 +243,6 @@ penpot.bb-homelab.local {
 	}
 	respond @mailpit_not_pc 404
 	redir /mailpit /mailpit/
-	# Path-matched reverse_proxy, never `handle`: Caddy runs `handle`
-	# before `respond`, which would skip the tailnet_only and Mailpit 403/404.
 	reverse_proxy /mailpit/* penpot-mailpit:8025
 	reverse_proxy penpot-frontend:8080
 }

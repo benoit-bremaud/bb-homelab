@@ -79,7 +79,7 @@ direct push off, unless the row says otherwise.
 | | | Proxmox host firewall blocks the VM from the administration ports of the host itself (web UI 8006, SSH 22) | #288 |
 | | | Administration path to the VM opened from the owner's PC only | #288 |
 | | | Tailnet tag limited to the Pi on port 443, no `*` rule covers it | #288 |
-| | | Caddy refuses the runner on every site but the forge | #288, after #329 |
+| | | Caddy refuses the runner on every site but the forge | #288 |
 | | | Isolation tested by a pentest | #304 |
 | TM-8 | **Log leaks** | `gitleaks --redact`, no private data mounted in a job | #292 |
 | | | Short log and artifact retention (v15 defaults: 365 and 90 days) | #290, #353 |
@@ -102,10 +102,10 @@ respond @ci_runner 403
 
 - Tested on Caddy 2.11.8 with stand-in sites and address: 403 on every other site, health paths
   included; the forge answers.
-- A `redir` runs before `respond`: `/mailpit` on Penpot answers an empty 302, then the target
-  answers 403. No content is served.
-- **It does nothing on a site built with `handle` blocks**: Caddy runs `handle` before `respond`.
-  PopCornTV is in that case today, so #329 must be fixed before the runner joins the tailnet.
+- It relies on the global option `order respond before redir` of the Caddyfile (#329). In Caddy's
+  default order, `redir` and `handle` run first: a site built with `handle` blocks, such as
+  PopCornTV, would skip the refusal. `services/caddy/tests/tailnet-filter-test.sh` checks a refusal
+  of this shape on every site but the forge.
 
 ## Accepted risks
 
