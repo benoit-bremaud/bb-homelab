@@ -47,7 +47,7 @@ flowchart LR
 
   hcping -->|"heartbeat every N min"| hc
   kuma -->|"liveness ping every 5 min (#344)"| hc
-  kuma -->|"notify on DOWN"| bot
+  kuma -->|"notify on DOWN / UP"| bot
   hc -->|"webhook: down only"| bot
   bot --> user
 ```

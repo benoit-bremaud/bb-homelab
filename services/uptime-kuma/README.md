@@ -93,8 +93,10 @@ redémarrer les conteneurs qui en gardent une copie (ex.
    Détail : {{ heartbeatJSON.msg }}{% endif %}{% else %}ℹ️ {{ msg }}{% endif %}
    ```
 
-   Kuma n'envoie pas de rétablissement pour le premier contrôle après son
-   propre redémarrage : un moniteur revenu à ce moment-là reste silencieux.
+   Le 2026-12-22, après l'incident `stat_hourly` (#362), aucun
+   rétablissement n'a été envoyé au redémarrage de Kuma : les pannes de
+   cet épisode n'avaient pas été enregistrées. Vérifier l'état dans
+   l'interface après un tel incident.
 
 ## Opérations
 
@@ -128,6 +130,8 @@ Mise en place (une fois) :
    Corps de la requête « down » de ce webhook (seul le texte après
    `text=` se modifie ; `%0A` est le saut de ligne) :
    `chat_id=<id>&text=🔴 PANNE — $NAME%0APlus aucun signe de vie dans le délai prévu : service figé, arrêté ou Pi injoignable.`
+   Les noms de check ne doivent contenir ni `&`, ni `+`, ni `%`, qui
+   casseraient ce corps de requête.
 2. Dans Kuma, créer un moniteur **HTTP(s)** `healthchecks-uptime-kuma-alive`
    vers l'URL de ping du check (`https://hc-ping.com/<uuid>`),
    intervalle 300 s, 2 essais, **sans notification** (décocher toute notification cochée par défaut) : une panne de
