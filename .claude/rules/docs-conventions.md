@@ -29,6 +29,7 @@ rules:
   - ADRs in `docs/decisions/`
   - `docs/architecture/**`, except the review artefacts below
   - `docs/telegram-bots.md` (Telegram bot inventory)
+  - `services/immich/BACKUP.md`, `docs/security/AUDIT.md`
 - **Category B — agent-facing : English**
   - `AGENTS.md` (read by any AI tooling), `CLAUDE.md`
   - The modular rules in this `.claude/rules/` directory
@@ -42,6 +43,10 @@ rules:
 
 Cross-references between categories are fine — links resolve regardless
 of file language.
+
+Spelling: `typos` runs in `just fast` and `just check`. It has no
+French dictionary, so `typos.toml` excludes the French files; a new
+French document goes in its `extend-exclude` list.
 
 ## Markdown style
 
@@ -90,6 +95,9 @@ Required sections (in order):
 8. **Refs** — issue numbers, related ADRs, implementation paths
 
 Update `docs/decisions/README.md` index whenever you add a new ADR.
+`scripts/check-adr.sh` enforces this format and the index link in
+`just fast` and `just check`; Status and Date are lines 3 and 4, and
+extra sections may sit between or after the required ones.
 
 Examples: [ADR 0001](../../docs/decisions/0001-dip-layering.md) (DIP
 layering), [ADR 0002](../../docs/decisions/0002-caddy-reverse-proxy.md)

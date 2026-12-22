@@ -8,9 +8,8 @@ Pi.
 
 ## Procédure
 
-1. **Diff docs ou règles uniquement** : lancer les linters
-   (`markdownlint-cli2`, `yamllint`, `shellcheck`) et vérifier que les
-   liens relatifs modifiés résolvent.
+1. **Diff docs ou règles uniquement** : lancer `mise x -- just check`
+   (linters, liens relatifs, règles du dépôt).
 2. **Diff touchant un service** :
    - `docker compose -f services/<nom>/docker-compose.yml config` ;
    - pour Caddy : `caddy validate` sur le `Caddyfile` ;

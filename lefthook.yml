@@ -14,6 +14,12 @@ pre-commit:
     - name: markdownlint
       run: mise x -- markdownlint-cli2 {staged_files}
       glob: "*.md"
+    - name: typos
+      run: mise x -- typos --force-exclude {staged_files}
+    - name: ADR format
+      run: sh scripts/check-adr.sh {staged_files}
+      glob: "docs/decisions/*.md"
+      exclude: ["docs/decisions/README.md"]
 
 commit-msg:
   jobs:

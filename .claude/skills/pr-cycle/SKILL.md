@@ -24,7 +24,7 @@ Run this skill to execute the complete PR cycle for bb-homelab. The
    <type>/<issue-number>-<slug>
    ```
 
-   Types: `feat`, `fix`, `chore`, `docs`, `ci`, `security`, `infra`.
+   Types and slug limit: `pr-workflow` skill § Branch naming.
 
 2. **Create the branch**:
 

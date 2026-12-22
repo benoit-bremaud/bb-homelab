@@ -3,7 +3,7 @@
 # Run every recipe as `mise x -- just <recipe>` so the pinned tools of mise.toml are on PATH.
 # CI-only, kept on GitHub until #314: codeql, dependency-review, scorecard (they need GitHub).
 # ADR 0016 checks not here yet: image digest pinning (#352), actionlint and zizmor (#292),
-# ansible-lint (#289); typos, Trivy config/fs, branch name, README per service, ADR format (#365).
+# ansible-lint (#289), key and large-file guard and commitlint on the branch's commits (#375).
 
 set shell := ["sh", "-eu", "-c"]
 
@@ -23,6 +23,7 @@ lint:
     yamllint -c .yamllint.yaml .
     markdownlint-cli2 "**/*.md"
     lychee --offline --no-progress .
+    typos
     for f in services/*/docker-compose.yml; do docker compose -f "$f" config -q --no-interpolate; done
 
 # Secrets on the full history, and no tracked env file but the .env.example templates
@@ -30,13 +31,28 @@ secrets:
     gitleaks git --redact --no-banner .
     envs=$(git ls-files '.env*' '**/.env*' '*.env' '**/*.env' | grep -v '\.env\.example$' || true); [ -z "$envs" ] || { echo "secrets: tracked env file: $envs" >&2; exit 1; }
 
+# The scan guards future Dockerfiles and lockfiles: the repo has none today, and Trivy has no compose check.
+# Secrets are gitleaks' job (Trivy would also read a gitignored .env). Nested agent worktrees are
+# other branches, scanned from their own checkout. Needs the network when the cached CVE database is
+# missing or expired (about daily).
+# Trivy on the repo files: misconfigurations, then known CVEs; HIGH and CRITICAL only
+scan:
+    trivy config --quiet --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
+    trivy fs --quiet --scanners vuln --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .claude/worktrees --ignorefile .trivyignore.yaml .
+
+# Repo rules: the branch name, a README.md in every tracked service folder, the ADR format
+rules:
+    sh scripts/check-branch-name.sh
+    missing=$(for s in $(git ls-files 'services/*/*' | cut -d/ -f2 | sort -u); do git ls-files --error-unmatch "services/$s/README.md" > /dev/null 2>&1 || echo "services/$s"; done); [ -z "$missing" ] || { echo "rules: service without README.md:" $missing >&2; exit 1; }
+    sh scripts/check-adr.sh $(git ls-files 'docs/decisions/*.md' ':!docs/decisions/README.md')
+
 # Every test suite of the repo: the local CI wiring, then the backup scripts' suites
 test:
     sh scripts/test-local-ci.sh
     for t in $(git ls-files 'storage/tests/*-test.sh' 'services/*/tests/*-test.sh'); do bash "$t"; done
 
 # L1 — pre-push (< 3 min)
-check: lint secrets test
+check: lint secrets scan rules test
 
 # Signed note + commit status `gate` on the head SHA captured before the first check (ADR-0003);
 # the tree must be clean and the head pushed. Do not touch the tree meanwhile.

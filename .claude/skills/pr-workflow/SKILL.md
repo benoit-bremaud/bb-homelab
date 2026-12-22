@@ -16,7 +16,12 @@ Pattern: `<type>/<issue-number>-<slug>`
 
 Supported `<type>` values:
 
-- `feat`, `fix`, `chore`, `docs`, `ci`, `security`, `infra`
+- `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `build`,
+  `perf`
+
+The slug has 5 kebab-case words at most; a release PR uses
+`release/<version>`. `just check` enforces both
+(`scripts/check-branch-name.sh`): rename a tool-generated branch first.
 
 Examples:
 
@@ -40,7 +45,7 @@ Examples:
 - `feat(services/caddy): deploy reverse proxy with internal CA + ADR 0002`
 - `docs(project-log): record PR #79 merge`
 - `chore(repo): version AGENTS.md + CLAUDE.md, gitignore .codex`
-- `infra(claude): modularise rules + version .claude/rules`
+- `chore(claude): modularise rules + version .claude/rules`
 
 Commit messages are in English by convention (cf.
 [docs-conventions](../../rules/docs-conventions.md) Category C).
@@ -81,10 +86,9 @@ head: `SONAR_TOKEN="$(cat ~/.config/sonarqube/analysis-token)" mise x --
 just gate` (delegated to the `ci-runner` agent). It ends with the
 attestation of that SHA (signed note + commit status `gate`).
 
-1. **Checks, full not partial** (`just check`): `shellcheck`,
-   `markdownlint-cli2`, `yamllint`, `lychee --offline`,
-   `docker compose config --no-interpolate` for every service, the
-   wiring tests; `caddy validate` by hand when the Caddyfile changed.
+1. **Checks, full not partial**: `just check` (list in
+   [AGENTS.md](../../../AGENTS.md) §5); `caddy validate` by hand when
+   the Caddyfile changed.
 2. **Coverage**: tests N/A for pure infra/docs diffs (state it); doc
    coverage: every new or changed service has an up-to-date README.
 3. **Local SonarQube gate** passed on that SHA → `QUALITY GATE STATUS:

@@ -65,3 +65,8 @@ implementation.
   many small repos, painful to keep their interplay documented and
   in-sync. We keep the single `bb-homelab` repo and use folders to
   separate concerns.
+
+## Refs
+
+- [ARCHITECTURE.md](../../ARCHITECTURE.md) — the six layers and their folders
+- [AGENTS.md](../../AGENTS.md) § 3 — layer table and the rule for new changes

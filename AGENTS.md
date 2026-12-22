@@ -38,7 +38,7 @@ When adding something, ask: which layer does it belong to? If unclear, write an 
 
 ### Branching & commits
 
-- Branch from `main`: `<type>/<issue-number>-<slug>` (e.g. `feat/14-caddy-reverse-proxy`).
+- Branch from `main`: `<type>/<issue-number>-<slug>` (e.g. `feat/14-caddy-reverse-proxy`), slug of 5 words at most; types and format: `scripts/check-branch-name.sh`.
 - Never commit to `main` directly.
 - Conventional Commits: `<type>(<scope>): <short description>`.
 - Commit messages and code comments in **English**; docs follow the FR/EN split in `.claude/rules/docs-conventions.md`.
@@ -86,8 +86,8 @@ Local CI (ADR 0016, `justfile`): the tools are pinned in `mise.toml` / `mise.loc
 
 ```bash
 mise x -- just setup   # once per clone: toolchain + git hooks
-mise x -- just fast    # L0, pre-commit: staged secrets, shellcheck, yamllint, markdownlint
-mise x -- just check   # L1, pre-push: the same on the whole repo, gitleaks on the full history, offline links, compose syntax, wiring tests
+mise x -- just fast    # L0, pre-commit: staged secrets, shellcheck, yamllint, markdownlint, typos, ADR format
+mise x -- just check   # L1, pre-push: the same on the whole repo, gitleaks on the full history, offline links, compose syntax, Trivy config and fs, branch name, README per service, wiring tests
 mise x -- just gate    # L2, before every merge, on the pushed head: L1 + SonarQube + Trivy on the images, then the attestation
 mise x -- just merge <n>
 ```
