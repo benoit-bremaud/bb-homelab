@@ -3,8 +3,7 @@
 # Run every recipe as `mise x -- just <recipe>` so the pinned tools of mise.toml are on PATH.
 # CI-only, kept on GitHub until #314: codeql, dependency-review, scorecard (they need GitHub).
 # ADR 0016 checks not here yet: image digest pinning (#352), actionlint and zizmor (#292),
-# ansible-lint (#289); typos, Trivy config/fs, branch name, README per service and ADR format
-# follow in their own issues.
+# ansible-lint (#289); typos, Trivy config/fs, branch name, README per service, ADR format (#365).
 
 set shell := ["sh", "-eu", "-c"]
 
@@ -29,7 +28,7 @@ lint:
 # Secrets on the full history, and no tracked env file but the .env.example templates
 secrets:
     gitleaks git --redact --no-banner .
-    envs=$(git ls-files '.env*' '**/.env*' | grep -v '\.env\.example$' || true); [ -z "$envs" ] || { echo "secrets: tracked env file: $envs" >&2; exit 1; }
+    envs=$(git ls-files '.env*' '**/.env*' '*.env' '**/*.env' | grep -v '\.env\.example$' || true); [ -z "$envs" ] || { echo "secrets: tracked env file: $envs" >&2; exit 1; }
 
 # Every test suite of the repo: the local CI wiring, then the backup scripts' suites
 test:

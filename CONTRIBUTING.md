@@ -34,10 +34,12 @@ Nobody (including admins) can:
 - Push directly to `main` — every change must go through a PR.
 - Force-push to `main` — history is immutable once merged.
 - Delete `main`.
-- Merge a PR without the `gate` attestation on its head SHA: the merge
-  goes through `mise x -- just merge <n>`. GitHub Actions is disabled,
-  so no hosted status check runs (ADR 0016).
 - Merge a PR whose branch is not up-to-date with `main` (strict mode).
+
+**Merges** go through `mise x -- just merge <n>`, which verifies the
+`gate` attestation on the head SHA. GitHub itself does not enforce it:
+GitHub Actions is disabled and `main` requires no status check until
+`gate` becomes one (#287, #359).
 
 **Reviews**: an automated code reviewer is configured
 (auto-reviews every PR). This is a GitHub repo setting, not code —
