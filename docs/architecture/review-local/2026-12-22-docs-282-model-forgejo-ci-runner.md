@@ -12,20 +12,21 @@
 - Round 2 on `4c66e13`: 14 fixed · 0 not fixed · 0 regressed · new Must 2 · new Nice 2 · unverified 1 · Push gate: closed
 - Round 3 on `83cbc48`: 5 fixed · 0 not fixed · 0 regressed · new Must 0 · new Should 1 · Push gate: open
 - Round 4 on `efa3300`: 1 fixed · 0 not fixed · 0 regressed · new Must 0 · new Should 1 and Nice 1 on this report, both fixed · **Push gate: open**
-- Optional second review (owner's own account): not run (never a gate step)
+- Optional second review (owner's own account): run on `32f0c31`, no finding (never a gate step)
 
-## Pre-merge gate
+## Pre-merge gate (head SHA 32f0c31)
 
 | Step | Result |
 |---|---|
 | 0 CI mirror | GitHub Actions disabled; `just check` is the local equivalent |
-| 1 Tests | ✅ `just check` exit 0 on `efa3300` (54 wiring checks, backup suites) |
+| 1 Tests | ✅ `just check` exit 0 on `32f0c31` (54 wiring checks, backup suites) |
 | 2 Coverage | n/a — documentation only (project replaces coverage by linters, `CLAUDE.md`) |
-| 3 SonarQube | ⏸ deferred to the pre-merge run (`--push`) |
+| 3 SonarQube | ✅ PASSED on `32f0c31` (`bb-homelab`) |
 | 4 Secrets | ✅ gitleaks clean (full history) · no tracked .env · diff read: nothing sensitive |
 | 5 E2E/smoke | n/a — no runtime change |
 
-- Gate: `--push`: **pre-push green** — `just check` passed, SonarQube and Trivy on the images deferred to `just gate`
+- Trivy on the service images: ✅ no unwaived Critical; popcorntv not scanned (local build, no published image)
+- Gate: **GREEN** — `just gate` exit 0, `attest: gate verified on 32f0c31`; re-run on the report-only commit that follows
 
 ## 🔴 Must Have
 
