@@ -70,7 +70,7 @@ command -v docker >/dev/null || die "docker not found in PATH"
 # container, copy, then fail late at tar, leaving a partial archive.
 command -v tar >/dev/null    || die "tar not found in PATH (needed on host for sqlite3-absent fallback)"
 
-if ! docker ps --format '{{.Names}}' | grep -qx "${CONTAINER}"; then
+if ! docker ps --format '{{.Names}}' | grep -x "${CONTAINER}" > /dev/null; then
   die "container '${CONTAINER}' is not running"
 fi
 

@@ -34,11 +34,12 @@ Nobody (including admins) can:
 - Push directly to `main` — every change must go through a PR.
 - Force-push to `main` — history is immutable once merged.
 - Delete `main`.
-- Merge a PR unless **all 5 CI status checks** pass:
-  `Detect secrets` (gitleaks), `Lint shell scripts` (shellcheck),
-  `Lint Dockerfiles` (hadolint), `Lint Markdown` (markdownlint),
-  `Lint YAML` (yamllint).
 - Merge a PR whose branch is not up-to-date with `main` (strict mode).
+
+**Merges** go through `mise x -- just merge <n>`, which verifies the
+`gate` attestation on the head SHA. GitHub itself does not enforce it:
+GitHub Actions is disabled and `main` requires no status check until
+`gate` becomes one (#287, #359).
 
 **Reviews**: an automated code reviewer is configured
 (auto-reviews every PR). This is a GitHub repo setting, not code —
@@ -98,8 +99,12 @@ rationale. Place new content in the layer it belongs to:
 
 - **Before every push**: local review of `origin/main...HEAD`, every
   Must Have fixed (no exception for small diffs).
-- **Before every merge**, on the head SHA: full linters and config
-  validation, doc coverage, local SonarQube gate, secrets scan, and a QA
-  pass with evidence in [docs/architecture/qa/](docs/architecture/qa/README.md).
+- **Before every merge**, on the pushed head SHA: `mise x -- just gate`
+  (linters, config validation, secrets scan on the full history, local
+  SonarQube gate, Trivy on the service images, then the signed
+  attestation), doc coverage, and a QA pass with evidence in
+  [docs/architecture/qa/](docs/architecture/qa/README.md). The merge
+  itself goes through `mise x -- just merge <n>`, which refuses a head
+  without the attestation.
 
 Details: [AGENTS.md](AGENTS.md) §4 and the `pr-workflow` skill.

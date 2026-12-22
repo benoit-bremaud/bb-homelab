@@ -35,12 +35,13 @@ Other rules:
 - Validate with `sshd -t` (or equivalent) before reloading services
   that hold your only remote access.
 - Always use `sudo` explicitly; never assume root.
-- Linted by `shellcheck` (CI-enforced via `.github/workflows/shellcheck.yml`).
+- Linted by `shellcheck` on commit (staged files) and on push (every
+  tracked script), through the local CI.
 
-Validate locally before commit:
+Validate the whole repo before pushing:
 
 ```bash
-shellcheck bootstrap/*.sh services/**/scripts/*.sh
+mise x -- just check
 ```
 
 ## Docker compose patterns
