@@ -2714,3 +2714,31 @@ was done and why, by date.
 - **Follow-ups**: #357 (same pause fix for n8n and Vaultwarden), #362,
   home-infra-watchdog#21 and #22.
 - **Refs**: #344, PR #356, #362
+
+### PR #366 merged: local CI with just fast, check, gate and merge (#171)
+
+- **Merge**: `0517b36`, owner waiver (bootstrap): `just gate` red on
+  pre-existing image CVEs (#368), and `.github/allowed_signers` not yet on
+  `main`, so `just merge` could not verify. Last merge through
+  `gh pr merge`: from now on only `mise x -- just merge <n>` merges, on a
+  head that carries the signed `gate` attestation.
+- **What**: pinned toolchain (`mise.toml` + `mise.lock`), lefthook hooks
+  (L0 on commit, L1 on push), recipes `fast`, `check` (lint, full-history
+  gitleaks, env-file guard, every test suite), `gate` (check, SonarQube,
+  Trivy on the 19 service images, attestation), `merge`, `qa-pi`; wiring
+  tests in `scripts/test-local-ci.sh` (54 checks). L1 runs in 10–14 s.
+- **Fix**: ten `grep -q` at the end of a pipe under `pipefail` in the Pi
+  scripts (shellcheck 0.12, SC2337).
+- **Owner decisions (MCDA)**: scope with attestation (395/500); SC2337
+  fixed in place (410); AI attribution aligned on the no-AI-trace rule
+  (440); `delete_branch_on_merge` enabled on GitHub (460); Trivy red
+  handled by a waiver and a triage issue (440).
+- **Review**: automated review (Must Have): 6 in round 1, all fixed;
+  round 2 open. Report:
+  `docs/architecture/review-local/2026-12-22-ci-171-add-just-gate-recipe.md`.
+- **First `just gate`**: red on Trivy (forgejo, immich-server, immich
+  postgres, vaultwarden; n8n not scanned, Docker Hub rate limit).
+  Every merge waits for #368.
+- **Follow-ups**: #365 (remaining ADR 0016 L1 checks), #368; PR #367, a
+  duplicate attempt at #171, to close.
+- **Refs**: #171, PR #366, #365, #368
