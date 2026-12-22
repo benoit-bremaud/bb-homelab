@@ -2685,7 +2685,7 @@ was done and why, by date.
   `services/uptime-kuma/README.md`.
 - **Refs**: #344
 
-### PR #355 merged: ADR 0016 hardened CI baseline for Forgejo (#349)
+### ADR 0016: hardened CI baseline for Forgejo (#349)
 
 - **What**: ADR 0016 supplements ADR 0013 after a study against OWASP
   Top 10 CI/CD Security Risks, the OWASP CI/CD Security Cheat Sheet, the
@@ -2703,8 +2703,8 @@ was done and why, by date.
   `just merge` stays the proof; on Forgejo it waits for #311.
 - **Gaps → issues**: ephemeral and hardened runner (#289), forks and
   repository creation bounded (#351), signed commits with instance and
-  bot signing keys (#287), tag and digest on the eight tag-only service
-  images (#352), Forgejo security announcements and audit-log retention
+  bot signing keys (#287), tag and digest on the public images of the
+  eight tag-only services (#352), Forgejo security announcements and audit-log retention
   (#353), SonarQube Community Build single-branch check (#337).
 - **automated review (Must Have)**: tag-only list was six services, not
   eight; L1 and weekly drifted from ADR 0013; the OWASP mapping credited
@@ -2712,6 +2712,8 @@ was done and why, by date.
   declarative and #311 dependency, signing-key prerequisite, commit-msg
   hook, `typos` excluding French documents, ephemeral claim narrowed,
   log retention split. Push gate open after three rounds.
+- **Follow-ups**: #359 (security-invariants still lists required
+  GitHub checks), #360 (GitHub automated-review ruleset still active).
 - **Merge**: `7bcf925`, owner waiver, no `just gate` in this repository
   yet (#171).
-- **Refs**: #349, PR #355
+- **Refs**: #349, PR #355, #359, #360
