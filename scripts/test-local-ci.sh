@@ -20,7 +20,7 @@ n=0
 fail() { echo "FAIL $1" >&2; exit 1; }
 ok() { n=$((n + 1)); }
 
-for t in just lefthook gitleaks shellcheck yamllint markdownlint-cli2 git; do
+for t in just lefthook gitleaks shellcheck yamllint markdownlint-cli2 typos git; do
   command -v "$t" > /dev/null || fail "$t not on PATH (run through mise x --)"
 done
 cd "$root"
@@ -36,6 +36,7 @@ done
 just --show fast | grep -qF 'lefthook run pre-commit' || fail "fast does not run the pre-commit hook"; ok
 just --show merge | grep -qE "sh scripts/merge-pr.sh \{\{ ?quote\(pr\) ?\}\}" || fail "merge does not call merge-pr.sh"; ok
 just --show secrets | grep -qF 'gitleaks git --redact' || fail "secrets lacks gitleaks"; ok
+just --show lint | grep -qx ' *typos' || fail "lint lacks typos"; ok
 # Every test suite of the repo is reached by `just test`.
 tests=$(just --show test)
 printf '%s\n' "$tests" | grep -qF 'sh scripts/test-local-ci.sh' || fail "test lacks the wiring tests"; ok
@@ -139,7 +140,7 @@ rc=0; sh scripts/check-commit-msg.sh "$work/none" 2> /dev/null || rc=$?
 lefthook validate > /dev/null || fail "lefthook.yml is invalid"; ok
 repo="$work/repo"
 git init -q "$repo"
-cp lefthook.yml .yamllint.yaml .markdownlint-cli2.jsonc mise.toml mise.lock "$repo/"
+cp lefthook.yml .yamllint.yaml .markdownlint-cli2.jsonc typos.toml mise.toml mise.lock "$repo/"
 mkdir "$repo/scripts" && cp scripts/check-commit-msg.sh "$repo/scripts/"
 cd "$repo"
 # The hooks run `mise x --`, which reads this repo's pins; trust it for this run only.
@@ -165,5 +166,13 @@ refused leak.txt "$(printf 'AKIA%s' 'Z3MX7LQPHT4VWKYB')" 'leaks found'; ok
 refused bad.sh "$(printf '#!/bin/sh\necho $1')" 'SC2086'; ok
 refused bad.yml 'a: [1,' 'syntax error'; ok
 refused bad.md "$(printf '# T\n## Skipped blank line')" 'MD022'; ok
+refused typo.md "$(printf '# Title\n\nTeh text.')" 'should be'; ok
+# typos skips the French docs that typos.toml excludes, even when passed by name.
+mkdir -p docs/decisions
+# The word is split so the repo's own typos scan does not flag this file.
+printf '# Titre\n\nTexte %s la page.\n' "s""ur" > docs/decisions/0099-fr.md
+git add docs/decisions/0099-fr.md
+lefthook run pre-commit > /dev/null 2>&1 || fail "L0 checks a French doc that typos.toml excludes"; ok
+git rm -q --cached docs/decisions/0099-fr.md
 
 echo "test-local-ci: $n checks passed"

@@ -23,6 +23,7 @@ lint:
     yamllint -c .yamllint.yaml .
     markdownlint-cli2 "**/*.md"
     lychee --offline --no-progress .
+    typos
     for f in services/*/docker-compose.yml; do docker compose -f "$f" config -q --no-interpolate; done
 
 # Secrets on the full history, and no tracked env file but the .env.example templates

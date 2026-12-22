@@ -1,0 +1,32 @@
+# typos config (#365, ADR 0016 decision 1). typos has no French dictionary, so the French docs
+# are excluded: Category A of .claude/rules/docs-conventions.md plus the other French files.
+# A new French document goes in this list; a new English one stays checked.
+[files]
+extend-exclude = [
+  "/README.md",
+  "/ARCHITECTURE.md",
+  "/bootstrap/*.md",
+  "/network/*.md",
+  "/storage/*.md",
+  "/services/*/README.md",
+  "/services/immich/BACKUP.md",
+  "/docs/decisions/",
+  "/docs/architecture/diagrams/",
+  "/docs/architecture/qa/README.md",
+  "/docs/architecture/qa/2026-10-24-vaultwarden-1-37-4/report.md", # written in French before the rule
+  "/docs/telegram-bots.md",
+  "/docs/security/AUDIT.md",
+]
+
+[default]
+extend-ignore-re = [
+  "`[0-9a-f]{7,40}`", # short or full commit SHA
+  "«[^»]*»",          # French quotation inside an English document
+  "\\bmis-",            # English prefix, as in mis-added
+]
+
+[default.extend-words]
+Mosquitto = "Mosquitto" # MQTT broker
+Pn = "Pn"               # nmap -Pn
+FPR = "FPR"             # gpg --with-colons fingerprint record
+Restauration = "Restauration" # French README section name, quoted from a script comment
