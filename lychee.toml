@@ -1,0 +1,4 @@
+# lychee (just check, offline): links resolved by the forge's web UI, not by the file tree.
+exclude = ['^file://.*/issues$']
+# Other branches' checkouts live inside the main checkout.
+exclude_path = ['.claude/worktrees']

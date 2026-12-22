@@ -40,7 +40,7 @@ ARCHIVE="${BACKUP_DIR}/${NAME}-$(date +%Y-%m-%d_%H%M%S).tar.gz"
 command -v docker >/dev/null || die "docker not found in PATH"
 command -v tar >/dev/null || die "tar not found in PATH"
 command -v timeout >/dev/null || die "timeout not found in PATH"
-docker ps --format '{{.Names}}' | grep -qx "${CONTAINER}" \
+docker ps --format '{{.Names}}' | grep -x "${CONTAINER}" > /dev/null \
   || die "container '${CONTAINER}' is not running"
 
 mkdir -p "${BACKUP_DIR}"

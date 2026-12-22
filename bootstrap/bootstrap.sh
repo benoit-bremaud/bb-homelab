@@ -141,7 +141,7 @@ step_add_user_to_docker_group() {
     warn "User '$HOMELAB_USER' does not exist on this system. Skipping."
     return
   fi
-  if id -nG "$HOMELAB_USER" | tr ' ' '\n' | grep -qx docker; then
+  if id -nG "$HOMELAB_USER" | tr ' ' '\n' | grep -x docker > /dev/null; then
     log "User '$HOMELAB_USER' already in the docker group. Skipping."
     return
   fi
