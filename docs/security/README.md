@@ -1,7 +1,7 @@
 # Security — bb-homelab host and network
 
-How the Raspberry Pi 5 host and its network are tested for security: the pentest plan, its
-rules of engagement and the dated reports.
+How the Raspberry Pi 5 host, its network and the future CI runner are secured and tested: the
+pentest plan, its rules of engagement, the dated reports and the threat models.
 
 ## Scope split
 
@@ -15,6 +15,11 @@ The hub services run on this Pi but are tested from their own repository (owner 
 
 The 2026-10-23 configuration audit, its risk register and roadmap stay in
 [AUDIT.md](AUDIT.md).
+
+## Threat models
+
+- [Forgejo Actions runner](threat-model-forgejo-runner.md) (#283): what a hostile CI job could
+  do, the control for each threat and the issue that builds it.
 
 ## Rules of engagement
 

@@ -1,6 +1,6 @@
 # ADR 0013 — Forgejo Actions comme miroir des recettes `just`
 
-- **Status**: Accepted
+- **Status**: Accepted (manual token entry of decision 9 superseded by [ADR 0017](0017-forgejo-runner-registration-and-job-trust.md))
 - **Date**: 2026-12-18
 
 ## Context
@@ -187,6 +187,10 @@ leurs totaux.
    jeton d'enregistrement est saisi par le propriétaire et n'est jamais
    commité.
 
+   > Saisie manuelle remplacée le 2026-12-22 : le Pi enregistre le
+   > runner à chaque job
+   > ([ADR 0017](0017-forgejo-runner-registration-and-job-trust.md)).
+
 ## Consequences
 
 **Positive:**
@@ -197,8 +201,9 @@ leurs totaux.
 - Une seule définition des contrôles : les recettes `just`, rejouées
   à l'identique en local et sur la forge.
 - Aucun secret de longue durée sur la forge : un workflow malveillant
-  ne voit que le jeton du job, valable le temps du run. L'identifiant
-  d'enregistrement du runner reste sur sa machine.
+  ne voit que le jeton du job, valable le temps du run. Le droit
+  d'enregistrer un runner reste sur le Pi : la VM ne reçoit qu'un secret à
+  usage unique ([ADR 0017](0017-forgejo-runner-registration-and-job-trust.md), 2026-12-22).
 - La dérive (liens, vulnérabilités) est vue chaque semaine, avec une
   alerte qui arrive.
 
@@ -290,6 +295,8 @@ leurs totaux.
   [contrôle d'une pull request](../architecture/diagrams/forgejo-ci/02-sequence-pull-request-check.md)
 - [ADR 0011](0011-forgejo-git-forge.md) — décision 5 remplacée par cet
   ADR
+- [ADR 0017](0017-forgejo-runner-registration-and-job-trust.md) —
+  modifie la décision 9
 - [ADR 0014](0014-forgejo-role-against-github.md) — rôle de Forgejo
   face à GitHub
 - benoit-bremaud/agents-skills#564 — règle du 2026-11-22
