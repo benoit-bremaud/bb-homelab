@@ -1,16 +1,17 @@
 # Local review — bb-homelab (branch docs/282-model-forgejo-ci-runner)
 
 - Date: 2026-12-22
-- Commit: 83cbc48, plus a one-word fix committed with this report
+- Commit: efa3300 (diagrams final), then this report only
 - Scope: branch diff origin/main...HEAD (two diagrams under `docs/architecture/diagrams/forgejo-ci/`; links in ADR 0013, ADR 0016, the Forgejo README and the Forgejo deployment diagram)
-- Checks run: adversarial (fresh reviewer, 3 rounds) · docs · secrets; design, tests and correctness not applicable (documentation only, no code); security covered by the adversarial rounds
+- Checks run: adversarial (fresh reviewer, 4 rounds) · docs · secrets; design, tests and correctness not applicable (documentation only, no code); security covered by the adversarial rounds
 - Verdict: ship as-is · Must 0 · Should 0 · Nice 0 open
 
 ## Adversarial review (#236)
 
 - Round 1 on `2dea24a`: Must 3 · Should 5 · Nice 5 · unverified 1 · Push gate: closed
-- Round 2 on `4c66e13`: 14 fixed · 0 not fixed · 0 regressed · new Must 2 · Push gate: closed
-- Round 3 on `83cbc48`: 5 fixed · 0 not fixed · 0 regressed · new Must 0 · new Should 1 · **Push gate: open**
+- Round 2 on `4c66e13`: 14 fixed · 0 not fixed · 0 regressed · new Must 2 · new Nice 2 · unverified 1 · Push gate: closed
+- Round 3 on `83cbc48`: 5 fixed · 0 not fixed · 0 regressed · new Must 0 · new Should 1 · Push gate: open
+- Round 4 on `efa3300`: 1 fixed · 0 not fixed · 0 regressed · new Must 0 · new Should 1 and Nice 1 on this report, both fixed · **Push gate: open**
 - Optional second review (owner's own account): not run (never a gate step)
 
 ## Pre-merge gate
@@ -18,7 +19,7 @@
 | Step | Result |
 |---|---|
 | 0 CI mirror | GitHub Actions disabled; `just check` is the local equivalent |
-| 1 Tests | ✅ `just check` exit 0 on `83cbc48` (54 wiring checks, backup suites) |
+| 1 Tests | ✅ `just check` exit 0 on `efa3300` (54 wiring checks, backup suites) |
 | 2 Coverage | n/a — documentation only (project replaces coverage by linters, `CLAUDE.md`) |
 | 3 SonarQube | ⏸ deferred to the pre-merge run (`--push`) |
 | 4 Secrets | ✅ gitleaks clean (full history) · no tracked .env · diff read: nothing sensitive |
@@ -51,4 +52,8 @@ _None open._
 
 ## Per-dimension summary
 
-- Adversarial: gate open in round 3 · Docs: 3 Must and 5 Should, all fixed · Design, Tests, Correctness: n/a · Security: no secret, no address; three risks handed to #283
+- Adversarial: gate open in round 3 · Docs (separate audit): 3 Must, the same as adversarial round 1, and 5 Should, all fixed · Design, Tests, Correctness: n/a · Security: no secret, no address; three risks handed to #283
+
+## Out of scope (follow-up)
+
+- `docs/decisions/0016-hardened-ci-baseline.md:57-59` `[adversarial]` · says the Forgejo port of `attest.sh` and `just merge` awaits #311, but both scripts already contain that path · to settle in #311.
