@@ -2833,3 +2833,29 @@ was done and why, by date.
   Forgejo path of `attest.sh` and `just merge` awaits #311, but both
   scripts already contain it; to settle in #311.
 - **Refs**: #282, PR #373, #283, #288, #289, #311, ADR 0013, ADR 0016
+
+### PR #376 merged: remaining ADR 0016 L1 checks in `just check` (#365)
+
+- **Merge**: `75225ef`, through `mise x -- just merge`, on the attested
+  head `7a373b0`. The gate skipped the Trivy scan of the local popcorntv
+  image; the owner waived that step, tracked in #377 (MCDA, 460/500).
+- **What**: `typos` in `just lint`, new recipes `scan` (Trivy config and
+  fs) and `rules` (branch name, README per service, ADR format). `typos`
+  and the ADR format also run on staged files. ADR 0001 gains its Refs
+  section.
+- **Owner decisions (MCDA)**: one script each for the branch name and the
+  ADR format, the README check inline in the justfile (470/500); Trivy fs
+  scans CVEs only, gitleaks owns the secrets, so a gitignored `.env` no
+  longer blocks a clean commit (470/500); the key and large-file guard
+  and commitlint go to #375 (465/500).
+- **Limit**: the repo has no Dockerfile, Trivy does not read its lockfiles
+  (`mise.lock`, `aube-lock.yaml`) and has no compose check, so `just scan`
+  finds nothing to read today. It guards future files.
+- **Review**: automated review (Must Have): 1 in adversarial round 1
+  (`typos` read fewer files in `just check` than in the hook) and 2 from
+  the design, docs and tests passes (branch types of the skills refused by
+  the check, ADR order and several ADRs untested), all fixed; push gate
+  open from round 2. Report:
+  `docs/architecture/review-local/2026-12-22-ci-365-l1-checks.md`.
+- **Follow-ups**: #375, #377, #378 (duplicate ADR numbers, scan comment).
+- **Refs**: #365, PR #376, #375, #377, #378, #262, ADR 0016
