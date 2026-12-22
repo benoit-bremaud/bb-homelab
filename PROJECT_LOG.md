@@ -2866,8 +2866,9 @@ was done and why, by date.
   head `59b6795`. The gate skipped the Trivy scan of the local popcorntv
   image (#377); the owner approved the merge with that step named.
 - **What**: `docs/security/threat-model-forgejo-runner.md` (eight threats,
-  each control mapped to an issue, accepted risks, checks CK-1 to CK-10
-  before the pilot #293) and ADR 0017, which amends ADR 0013 decision 9
+  each control mapped to an issue or already in place, accepted risks,
+  checks CK-1 to CK-10 before the pilot #293) and ADR 0017, which
+  amends ADR 0013 decision 9
   and refines ADR 0016 gap 1. Both `forgejo-ci` diagrams updated. Nothing
   is installed yet.
 - **Owner decisions (MCDA)**: a timer on the Pi registers a single-use
