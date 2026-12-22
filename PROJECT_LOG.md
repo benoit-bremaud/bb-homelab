@@ -2891,3 +2891,40 @@ was done and why, by date.
   #293, #294, #311 and #329; #329 comes before the runner joins the
   tailnet; #381 (tailnet visibility note).
 - **Refs**: #283, PR #380, #262, ADR 0013, ADR 0016, ADR 0017
+
+### PR #383 merged: tailnet filter before the PopCornTV handle blocks (#329)
+
+- **Merge**: `2c13081`, through `mise x -- just merge`, on the attested
+  head `85e6a84`. The gate skipped the Trivy scan of the local popcorntv
+  image (#377); the owner approved the merge with that step named.
+- **What**: the global option `order respond before redir` in the
+  Caddyfile. The 403 of `tailnet_only` now runs before any `redir`,
+  `handle` or `route`, on every site. By default Caddy runs `handle`
+  first, so PopCornTV answered clients outside the tailnet.
+- **Test**: `services/caddy/tests/tailnet-filter-test.sh` runs the real
+  Caddyfile in the pinned image, without network, and checks every site.
+  It also checks that a runner refusal added to `tailnet_only` (#288)
+  reaches every site but the forge.
+- **Owner decisions (MCDA)**: global order (455/500) over a `handle` in
+  the snippet (400/500); the test needs Docker, so it runs from
+  `just test-docker` in the pre-push hook and `just gate` (450/500), not
+  in `just check`, which the CI job will run without a Docker socket.
+- **Side effect**: a site-level `respond` now also runs before
+  `basic_auth` and `forward_auth`. No site uses them; the rule is at the
+  top of the Caddyfile.
+- **Deployed** on the Pi by the owner the same day, with
+  `docker compose up -d --force-recreate` (a reload keeps the old file,
+  #127). From `127.0.0.1` on the Pi, PopCornTV answers 403 except
+  `/api/health` (200). From the tailnet, PopCornTV works as before and
+  the running sites answer.
+- **Review**: automated review (Must Have): 2 from the tests pass (a
+  filter opened to the LAN and a closed health path stayed green) and 1
+  in adversarial round 2 (ADR 0016 did not know the new recipe), all
+  fixed; push gate open from round 3. Report:
+  `docs/architecture/review-local/2026-12-22-fix-329-popcorntv-tailnet-filter.md`.
+- **Follow-ups**: in the popcorntv repository, the reference copy
+  `deploy/homelab/Caddyfile` should say that the site needs the global
+  option; its staging copy needs nothing. #288 is no longer blocked by
+  #329.
+- **Refs**: #329, PR #383, #255, #283, #288, #292, #377, ADR 0009,
+  ADR 0016
