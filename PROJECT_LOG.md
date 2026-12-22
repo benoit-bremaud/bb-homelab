@@ -2854,7 +2854,8 @@ was done and why, by date.
 - **Review**: automated review (Must Have): 1 in adversarial round 1
   (`typos` read fewer files in `just check` than in the hook) and 2 from
   the design, docs and tests passes (branch types of the skills refused by
-  the check, ADR order and several ADRs untested), all fixed; push gate open from round 2. Report:
+  the check, ADR order and several ADRs untested), all fixed; push gate
+  open from round 2. Report:
   `docs/architecture/review-local/2026-12-22-ci-365-l1-checks.md`.
 - **Follow-ups**: #375, #377, #378 (duplicate ADR numbers, scan comment).
 - **Refs**: #365, PR #376, #375, #377, #378, #262, ADR 0016
