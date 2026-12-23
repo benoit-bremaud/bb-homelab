@@ -188,21 +188,28 @@ back is not a rollback; the archive taken before the upgrade is.
    BACKUP_DIR=/home/benoit/backups/n8n-pre-upgrade ./scripts/backup.sh
    ```
 
-2. Check that `.env` does not override `N8N_IMAGE_TAG`, then upgrade n8n
-   alone, without recreating cloudflared:
+2. Update the checkout to the merged `main` (the version is pinned in
+   `docker-compose.yml`) and check that `.env` does not override
+   `N8N_IMAGE_TAG`. Then upgrade n8n alone, without recreating
+   cloudflared:
 
    ```bash
+   git pull --ff-only
+   grep N8N_IMAGE_TAG .env   # expected: no line, or a commented one
    docker compose pull n8n
    docker compose up -d n8n
    ```
 
-3. Check `/healthz`, the login, the active workflows and one execution.
-   Delete the archive after a week without trouble.
+3. Check that `docker exec bb-homelab-n8n n8n --version` prints the new
+   version, then `/healthz`, the login, the active workflows and one
+   execution. Delete the archive after a week without trouble.
 
 To roll back, set `N8N_IMAGE_TAG` to the **old** version in `.env`
 first, then follow "Restore — same host" with the archive of step 1.
 Without the override, the restore starts the new image, which migrates
-the restored database again. Remove the override at the next upgrade.
+the restored database again. Everything written since the archive is
+lost: executions, workflow edits, new credentials. Remove the override
+at the next upgrade.
 
 ## Restore — different host (or fresh Pi)
 
