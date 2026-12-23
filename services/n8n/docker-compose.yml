@@ -8,7 +8,7 @@ services:
     # `docker compose pull` could drag in a breaking change.
     # Docker Hub rather than the docker.n8n.io proxy: same image, and the
     # gate's Trivy scan can pull it with the Docker Hub login (#368).
-    image: docker.io/n8nio/n8n:${N8N_IMAGE_TAG:-2.47.2}
+    image: docker.io/n8nio/n8n:${N8N_IMAGE_TAG:-2.50.19}
     container_name: bb-homelab-n8n
     restart: unless-stopped
     # Resource caps (#256): about 3x the observed use (~460 MiB, task
