@@ -2959,3 +2959,33 @@ was done and why, by date.
 - **Follow-up**: PR #358 (two sessions on the Pi) uses ADR number 0017,
   already taken: renumber and rebase it, or close it.
 - **Refs**: #386, PR #387, #288, #345, PR #358, #377, ADR 0015, ADR 0018
+
+## 2026-12-24
+
+### Vaultwarden 1.38.0 deployed on the Pi (#368)
+
+- **What**: Vaultwarden 1.37.5 → 1.38.0, the version pinned by PR #372
+  (`da4cf8c`). It fixes two Medium advisories (GHSA-mjm7-vhfm-hjp7,
+  GHSA-9f85-5g8x-mrr8) and is required by Bitwarden clients 2026.12.0
+  and later. No change to the compose file or to `.env`. This closes the
+  Vaultwarden half of the deploys left pending by #368; Forgejo was not
+  part of this work.
+- **How**: run by the owner on the Pi: image pulled first, service
+  stopped, cold archive taken and checked, then `docker compose up -d`.
+- **Backup**: `~/backups/vaultwarden-pre-1.38.0-2026-12-24.tar.gz` on the
+  Pi, mode 600. A test extraction gave `PRAGMA integrity_check` ok and
+  the expected item count.
+- **Checks**: container healthy with no restart, database migrations
+  applied, integrity ok, same item count before and after, HTTPS and
+  `/api/version` answer from the tailnet. The owner logged in with the
+  Chrome extension.
+- **Client note**: the first login from the extension failed with "Failed
+  to fetch" while the server answered normally from the same PC. It
+  worked after the extension settings were reviewed (server URL, site
+  access); the exact cause was not established.
+- **Rollback**: changing the tag alone is not enough, because the database
+  is migrated. Restore the cold archive, then start with
+  `VW_IMAGE_TAG=1.37.5`.
+- **Follow-up**: remove the 1.37.5 image and the cold archive after a week
+  without trouble (from 2026-12-31).
+- **Refs**: #368, PR #372
