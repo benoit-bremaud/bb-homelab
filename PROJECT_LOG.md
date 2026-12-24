@@ -2992,3 +2992,27 @@ was done and why, by date.
 - **Follow-up**: remove the 1.37.5 image and the cold archive after a week
   without trouble (from 2026-12-31).
 - **Refs**: #368, PR #372
+
+### Telegram bots sorted again (#229)
+
+- **What**: `docs/telegram-bots.md` revised after a read-only check of
+  each bot (repositories, Pi containers and timers, Uptime Kuma, n8n,
+  Worker secret names, public `t.me` pages). No token read, no message
+  sent. Rows added for Saint-Thomas, aristech and one private project:
+  one bot each.
+- **Decisions** (owner, 2026-12-24): keep `@kaggle_watcher_bb_bot` and
+  `@impropedia_feedback_bot`, against the MCDA result (delete, 440/500
+  and 435/500), because both projects are to be audited and relaunched;
+  keep `@brasse_bouillon_notif_bot` (waitlist sign-ups) and update it
+  with the project; `@BalanceBotWeeklyBot` stays to be deleted
+  (decision of 2026-11-06).
+- **Found**: `@bb_homelab_bot` is gone (no public `t.me` page); the Kaggle watcher has not run
+  since 2026-05-25; the Impropedia widget is off, so its n8n workflow
+  receives nothing.
+- **Pending (owner)**: delete `@BalanceBotWeeklyBot`; renew the token of
+  `@brasse_bouillon_notif_bot` (#229); give the usernames of the three
+  added bots, and confirm that those of aristech and the private project
+  exist.
+- **Not checked**: Healthchecks.io integrations (last check 2026-11-06)
+  and the Cloudflare secrets of Brasse-Bouillon.
+- **Refs**: #229, #227, benoit-bremaud/n8n-kaggle-watcher#72
