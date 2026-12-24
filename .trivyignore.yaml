@@ -5,7 +5,8 @@
 #     --ignore-unfixed --exit-code 1 --ignorefile .trivyignore.yaml <image>
 # Also read by `just scan` (trivy config and trivy fs on the repo files); scope a
 # waiver there with `paths` for a misconfiguration.
-# Last triage: Trivy 0.77.0, vulnerability DB of 2026-12-22 (#368).
+# Last triage: Trivy 0.77.0, vulnerability DB of 2026-12-22 (#368); n8n
+# and Uptime Kuma npm entries: DB of 2026-12-23 (#371).
 # Each image entry is scoped to the exact package version (purl), so an image bump
 # that changes the package drops the waiver and forces a fresh triage.
 # Review every entry before its expiry (#219); remove it as soon as the
@@ -101,51 +102,21 @@ vulnerabilities:
       Node is the upstream build with its own bundled brotli.
       Follow-up: #219.
     expired_at: 2027-02-03
-
-  # --- Uptime Kuma 2.5.9-slim and n8n 2.47.2 (shared npm packages) --------
   - id: CVE-2026-137199
     purls:
       - "pkg:npm/cross-spawn@7.0.6"
     statement: >-
-      Not reachable: the command injection needs Windows batch files; both
-      images run Linux. Kuma 2.5.13 still ships it. Follow-up: #219.
+      Not reachable: the command injection needs Windows batch files; the
+      image runs Linux. Kuma 2.5.13 still ships it. Follow-up: #219.
     expired_at: 2027-02-20
   - id: CVE-2026-126837
     purls:
       - "pkg:npm/mongodb@4.17.2"
-      - "pkg:npm/mongodb@6.11.0"
-      - "pkg:npm/mongodb@6.21.0"
     statement: >-
       Not reachable: the driver only resolves SRV records for a
-      mongodb+srv:// connection (a Kuma MongoDB monitor or an n8n MongoDB
-      node); the homelab runs no MongoDB, and n8n holds a Telegram
-      credential only (checked 2026-12-22). Follow-up: #219.
+      mongodb+srv:// connection (a Kuma MongoDB monitor); the homelab runs
+      no MongoDB. Follow-up: #219.
     expired_at: 2027-02-20
-
-  # --- n8n 2.47.2 (Alpine 3.24) -------------------------------------------
-  - id: CVE-2026-111497
-    purls:
-      - "pkg:apk/alpine/brotli-libs@1.2.0-r1?arch=aarch64&distro=3.24"
-    statement: >-
-      Possibly reachable: Node bundles its own brotli, but libcurl (used by
-      git, so a Git node pointed at a hostile server) and freetype (used by
-      graphicsmagick) load the system library. Workflows only call known
-      hosts. Fixed in 2.49.9; renewed once (#368), not renewable again:
-      the fix is the upgrade, #371.
-    expired_at: 2027-01-21
-  - id: CVE-2026-123158
-    purls:
-      - "pkg:apk/alpine/openssh@10.3_p1-r1?arch=aarch64&distro=3.24"
-      - "pkg:apk/alpine/openssh-client-common@10.3_p1-r1?arch=aarch64&distro=3.24"
-      - "pkg:apk/alpine/openssh-client-default@10.3_p1-r1?arch=aarch64&distro=3.24"
-      - "pkg:apk/alpine/openssh-keygen@10.3_p1-r1?arch=aarch64&distro=3.24"
-      - "pkg:apk/alpine/openssh-server@10.3_p1-r1?arch=aarch64&distro=3.24"
-      - "pkg:apk/alpine/openssh-server-common@10.3_p1-r1?arch=aarch64&distro=3.24"
-      - "pkg:apk/alpine/openssh-sftp-server@10.3_p1-r1?arch=aarch64&distro=3.24"
-    statement: >-
-      Not reachable: a password authentication bypass in sshd; the container
-      runs no sshd and publishes no SSH port. Fixed in 2.49.9, upgrade #371.
-    expired_at: 2027-01-21
 
   # --- Immich v3.4.1 (not deployed, #224) ----------------------------------
   - id: CVE-2026-42216

@@ -404,3 +404,4 @@ Next: deploy your first service (e.g. `services/n8n/` — see
 | `tailscale up` prints nothing | Use the auth-key flow in step 7 |
 | `docker compose up` fails with `unexpected type map[string]interface {}` | YAML parsing issue on an env var containing a colon followed by a space. Wrap the list entry in double quotes. |
 | n8n starts but workflow doesn't trigger after migration | DB schema newer than image. Bump the image pin (see `services/n8n/.env.example`). |
+| n8n keeps restarting with a `ZodError` in its logs after a downgrade | Database already migrated by a newer version. Roll back as in [BACKUP.md](../services/n8n/BACKUP.md#upgrade-and-rollback). |

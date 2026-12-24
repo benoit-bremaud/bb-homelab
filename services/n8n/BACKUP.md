@@ -173,6 +173,44 @@ docker compose up -d
 #    the archive was produced. Fix the key first.
 ```
 
+## Upgrade and rollback
+
+A new n8n version migrates the database at its first start, and the
+migration is one-way: 2.47.2 exits with a `ZodError` on a database
+migrated by 2.50.19 (tested 2026-12-23, #371). Changing the image tag
+back is not a rollback; the archive taken before the upgrade is.
+
+1. Read the release notes, then take an archive in its own folder, so
+   that the nightly rotation cannot delete it:
+
+   ```bash
+   cd services/n8n
+   BACKUP_DIR=/home/benoit/backups/n8n-pre-upgrade ./scripts/backup.sh
+   ```
+
+2. Update the checkout to the merged `main` (the version is pinned in
+   `docker-compose.yml`) and check that `.env` does not override
+   `N8N_IMAGE_TAG`. Then upgrade n8n alone, without recreating
+   cloudflared:
+
+   ```bash
+   git pull --ff-only
+   grep N8N_IMAGE_TAG .env   # expected: no line, or a commented one
+   docker compose pull n8n
+   docker compose up -d n8n
+   ```
+
+3. Check that `docker exec bb-homelab-n8n n8n --version` prints the new
+   version, then `/healthz`, the login, the active workflows and one
+   execution. Delete the archive after a week without trouble.
+
+To roll back, set `N8N_IMAGE_TAG` to the **old** version in `.env`
+first, then follow "Restore — same host" with the archive of step 1.
+Without the override, the restore starts the new image, which migrates
+the restored database again. Everything written since the archive is
+lost: executions, workflow edits, new credentials. Remove the override
+at the next upgrade.
+
 ## Restore — different host (or fresh Pi)
 
 Same flow as above, plus three prerequisites before step 1:
