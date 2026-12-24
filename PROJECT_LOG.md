@@ -3015,7 +3015,8 @@ was done and why, by date.
   incident; delete `@BalanceBotWeeklyBot`; remove the password-manager
   entries of `@bb_homelab_bot` and `@BalanceBotWeeklyBot`; give the
   usernames of the three added bots, and create or confirm those of
-  aristech and the private project.
+  aristech and the private project; confirm in `/mybots` that
+  `@bb_homelab_bot` is gone.
 - **Pending (check)**: sender of the 2026-10-24 Kaggle Watcher message.
 - **Not checked**: Healthchecks.io integrations (last check 2026-12-22,
   #344) and the Cloudflare secrets of Brasse-Bouillon.
