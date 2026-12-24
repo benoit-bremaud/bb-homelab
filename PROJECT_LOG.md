@@ -3006,13 +3006,17 @@ was done and why, by date.
   keep `@brasse_bouillon_notif_bot` (waitlist sign-ups) and update it
   with the project; `@BalanceBotWeeklyBot` stays to be deleted
   (decision of 2026-11-06).
-- **Found**: `@bb_homelab_bot` is gone (no public `t.me` page); the Kaggle watcher has not run
-  since 2026-05-25; the Impropedia widget is off, so its n8n workflow
-  receives nothing.
-- **Pending (owner)**: delete `@BalanceBotWeeklyBot`; renew the token of
-  `@brasse_bouillon_notif_bot` (#229); give the usernames of the three
-  added bots, and confirm that those of aristech and the private project
-  exist.
-- **Not checked**: Healthchecks.io integrations (last check 2026-11-06)
-  and the Cloudflare secrets of Brasse-Bouillon.
+- **Found**: `@bb_homelab_bot` is gone (no public `t.me` page). The
+  Kaggle watcher has not run since 2026-05-25, yet its bot shows a
+  message of 2026-10-24 whose sender is unknown. The Impropedia widget
+  is off, so its n8n workflow receives nothing from the site.
+- **Pending (owner)**: first, revoke the exposed token of
+  `@brasse_bouillon_notif_bot` (#229) and log it as a token rotation
+  incident; delete `@BalanceBotWeeklyBot`; remove the password-manager
+  entries of `@bb_homelab_bot` and `@BalanceBotWeeklyBot`; give the
+  usernames of the three added bots, and create or confirm those of
+  aristech and the private project.
+- **Pending (check)**: sender of the 2026-10-24 Kaggle Watcher message.
+- **Not checked**: Healthchecks.io integrations (last check 2026-12-22,
+  #344) and the Cloudflare secrets of Brasse-Bouillon.
 - **Refs**: #229, #227, benoit-bremaud/n8n-kaggle-watcher#72
