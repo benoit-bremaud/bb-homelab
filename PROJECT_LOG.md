@@ -3032,11 +3032,14 @@ was done and why, by date.
 - **How**: run by the owner on the Pi, one step at a time, with the
   procedure of `services/n8n/BACKUP.md`. Six pulls from Docker Hub failed
   on the Pi (`connection reset by peer`, over IPv6, on a slow and lossy
-  home link). The arm64 image was pulled by digest on the PC, sent with
-  `docker save | docker load`, and its layer list compared on both sides.
+  home link). The arm64 image was pulled on the PC, by the digest listed
+  in the registry index, sent with `docker save | docker load`, and its
+  layer list compared on both sides (same hash).
 - **Backup**: `~/backups/n8n-pre-upgrade/n8n-2026-12-25_205102.tar.gz` on
-  the Pi, SD card only, taken just before the restart. An earlier archive
-  of the same evening (`_192638`) was listed and holds the database.
+  the Pi, SD card only, taken just before the restart. A test extraction
+  gave `PRAGMA integrity_check` ok, one workflow and a last migration
+  older than those of 2.50.19. An earlier archive of the same evening
+  (`_192638`) was only listed.
 - **Checks**: container healthy in about one minute with no restart,
   migrations finished, `n8n --version` 2.50.19, public `/healthz` and
   `/healthz/readiness` 200, REST API refused without login (401), the one
@@ -3046,8 +3049,9 @@ was done and why, by date.
 - **Not checked**: the Impropedia widget itself (off on the site).
 - **Rollback**: the tag alone is not enough, see "Upgrade and rollback" in
   `services/n8n/BACKUP.md`. The 2.47.2 image on the Pi was pulled from
-  `docker.n8n.io`, while the compose file now reads `docker.io`: tag it
-  before a rollback, or it is downloaded again.
+  `docker.n8n.io`, while the compose file reads `docker.io`: the owner
+  tagged it `n8nio/n8n:2.47.2`, so a rollback does not depend on the
+  registry.
 - **Follow-up**: delete both archives and the 2.47.2 image after a week
   without trouble (from 2027-01-01).
 - **Refs**: #371, PR #389, #357, #391

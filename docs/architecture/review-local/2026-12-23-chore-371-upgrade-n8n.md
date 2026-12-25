@@ -10,6 +10,7 @@
 
 - Round 1 on `992ce5f`: Must 0 · Should 3 · Nice 2 · unverified 1 · Push gate: open
 - Round 2 on `b0ac56a`: 4 fixed · 1 not fixed (waits for the PR body) · 0 regressed · new Must 0 · new Should 1 · new Nice 2 · **Push gate: open**
+- Round 3 on `28d8b44`: Must 0 · Should 1 (the PR body, not opened yet) · Nice 2 · **Push gate: open**
 - Optional second review (owner's own account): not run
 
 ## Pre-merge gate
@@ -48,7 +49,7 @@ _None open._ Fixed: Trivy triage date, duplicate Uptime Kuma header, data loss o
 
 ## Per-dimension summary
 
-- Adversarial: gate open in both rounds · Containers: conformant, 2 Nice fixed (triage date and duplicate Uptime Kuma header in `.trivyignore.yaml`) · Security: no secret, seven advisories fixed, no fixable Critical CVE left in the n8n image · Correctness: migration and rollback tested
+- Adversarial: gate open in all three rounds · Containers: conformant, 2 Nice fixed (triage date and duplicate Uptime Kuma header in `.trivyignore.yaml`) · Security: no secret, seven advisories fixed, no fixable Critical CVE left in the n8n image · Correctness: migration and rollback tested
 
 ## Out of scope (follow-up)
 

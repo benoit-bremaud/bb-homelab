@@ -185,14 +185,14 @@ back is not a rollback; the archive taken before the upgrade is.
 
    ```bash
    cd services/n8n
-   BACKUP_DIR=/home/benoit/backups/n8n-pre-upgrade ./scripts/backup.sh
-   tar -tzf "$(ls -1t /home/benoit/backups/n8n-pre-upgrade/n8n-*.tar.gz | head -1)" | grep database.sqlite
+   BACKUP_DIR=/home/benoit/backups/n8n-pre-upgrade ./scripts/backup.sh &&
+     tar -tzf "$(ls -1t /home/benoit/backups/n8n-pre-upgrade/n8n-*.tar.gz | head -1)" | grep database.sqlite
    timeout 10 docker exec bb-homelab-n8n wget -qO- http://127.0.0.1:5678/healthz   # expected: {"status":"ok"}
    ```
 
    The script may pause n8n during the copy. If `/healthz` does not
-   answer, n8n is frozen even when Docker shows it running (#357): run
-   `docker restart bb-homelab-n8n`, then take the archive again.
+   answer, n8n may be frozen even when Docker shows it running (#357):
+   run `docker restart bb-homelab-n8n`, then this whole block again.
 
 2. Update the checkout to the merged `main` (the version is pinned in
    `docker-compose.yml`) and check that `.env` does not override
@@ -207,8 +207,8 @@ back is not a rollback; the archive taken before the upgrade is.
    ```
 
    If the pull fails on the Pi (`connection reset by peer`), pull the
-   arm64 image on another machine and send it over the LAN, then start
-   it with `docker compose up -d --pull never n8n`:
+   arm64 image on another machine and send it over SSH, then start it
+   with `docker compose up -d --pull never n8n`:
 
    ```bash
    docker pull --platform linux/arm64 n8nio/n8n:<version>
@@ -225,8 +225,8 @@ back is not a rollback; the archive taken before the upgrade is.
 
 Before a rollback, check that `docker image inspect
 docker.io/n8nio/n8n:<old version>` finds the old image. If it was pulled
-from `docker.n8n.io`, Docker treats it as another image and would
-download it again: tag it first with
+from `docker.n8n.io`, Docker does not find it under the new name and
+contacts the registry again: tag it first with
 `docker tag docker.n8n.io/n8nio/n8n:<old version> n8nio/n8n:<old version>`.
 
 To roll back, set `N8N_IMAGE_TAG` to the **old** version in `.env`
