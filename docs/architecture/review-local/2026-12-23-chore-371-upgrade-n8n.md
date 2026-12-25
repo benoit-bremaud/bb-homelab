@@ -4,7 +4,7 @@
 - Commit: b0ac56a, then a last commit with doc fixes and this report
 - Scope: branch diff origin/main...HEAD (n8n image pin, Trivy waivers, upgrade and rollback docs)
 - Checks run: adversarial (fresh reviewer) · containers · security and correctness (adversarial rounds and a manual read of the diff, no separate flow) · design, docs and tests audits not run (no code or test in the diff; docs covered by the adversarial rounds)
-- Verdict: ship as-is · Must 0 open · Should 1 open (PR body) · Nice 0 open
+- Verdict: ship as-is · Must 0 open · Should 0 open (the last one fixed in the PR body) · Nice 0 open
 
 ## Adversarial review (#236)
 
@@ -31,13 +31,12 @@ _None._
 
 ## 🟡 Should Have
 
-- PR body `[adversarial]` · explain the choice of 2.50.19 over 3.7.5.
-
 Fixed:
 
+- PR body `[adversarial]` · did not explain the choice of 2.50.19 over 3.7.5; the PR carries the decision matrix.
 - `services/n8n/BACKUP.md` `[adversarial]` · no upgrade and rollback procedure; the restore steps would have started the new image again.
 - `services/n8n/BACKUP.md` `[adversarial]` · the upgrade steps did not update the checkout nor check the running version.
-- Commit `992ce5f` `[adversarial]` · "2.47.2 does not start on a migrated database" had no saved proof: reproduced in four more runs, `ZodError` and exit 1 after about 18 s.
+- Commit `992ce5f` `[adversarial]` · "2.47.2 does not start on a migrated database" had no saved proof: reproduced in four more runs, `ZodError` and exit 1 (about 18 s after the start in the one timed run).
 
 ## 🔵 Nice to Have
 
@@ -49,7 +48,7 @@ _None open._ Fixed: Trivy triage date, duplicate Uptime Kuma header, data loss o
 
 ## Per-dimension summary
 
-- Adversarial: gate open in both rounds · Containers: conformant, 2 Nice · Security: no secret, seven advisories fixed, no fixable Critical CVE left in the n8n image · Correctness: migration and rollback tested
+- Adversarial: gate open in both rounds · Containers: conformant, 2 Nice fixed (triage date and duplicate Uptime Kuma header in `.trivyignore.yaml`) · Security: no secret, seven advisories fixed, no fixable Critical CVE left in the n8n image · Correctness: migration and rollback tested
 
 ## Out of scope (follow-up)
 

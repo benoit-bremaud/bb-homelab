@@ -3021,3 +3021,33 @@ was done and why, by date.
 - **Not checked**: Healthchecks.io integrations (last check 2026-12-22,
   #344) and the Cloudflare secrets of Brasse-Bouillon.
 - **Refs**: #229, #227, benoit-bremaud/n8n-kaggle-watcher#72
+
+## 2026-12-25
+
+### n8n 2.50.19 deployed on the Pi (#371)
+
+- **What**: n8n 2.47.2 → 2.50.19, the version pinned by PR #389
+  (`ecff31d`). It fixes the seven advisories of the n8n security mail of
+  2026-12-23. No change to `.env`; cloudflared was not recreated.
+- **How**: run by the owner on the Pi, one step at a time, with the
+  procedure of `services/n8n/BACKUP.md`. Six pulls from Docker Hub failed
+  on the Pi (`connection reset by peer`, over IPv6, on a slow and lossy
+  home link). The arm64 image was pulled by digest on the PC, sent with
+  `docker save | docker load`, and its layer list compared on both sides.
+- **Backup**: `~/backups/n8n-pre-upgrade/n8n-2026-12-25_205102.tar.gz` on
+  the Pi, SD card only, taken just before the restart. An earlier archive
+  of the same evening (`_192638`) was listed and holds the database.
+- **Checks**: container healthy in about one minute with no restart,
+  migrations finished, `n8n --version` 2.50.19, public `/healthz` and
+  `/healthz/readiness` 200, REST API refused without login (401), the one
+  workflow active. A test payload posted to the feedback webhook reached
+  Telegram. The owner confirmed the login, the Telegram message and being
+  the only n8n user; the user list was not read independently.
+- **Not checked**: the Impropedia widget itself (off on the site).
+- **Rollback**: the tag alone is not enough, see "Upgrade and rollback" in
+  `services/n8n/BACKUP.md`. The 2.47.2 image on the Pi was pulled from
+  `docker.n8n.io`, while the compose file now reads `docker.io`: tag it
+  before a rollback, or it is downloaded again.
+- **Follow-up**: delete both archives and the 2.47.2 image after a week
+  without trouble (from 2027-01-01).
+- **Refs**: #371, PR #389, #357, #391
