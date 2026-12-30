@@ -3055,3 +3055,39 @@ was done and why, by date.
 - **Follow-up**: delete both archives and the 2.47.2 image after a week
   without trouble (from 2027-01-01).
 - **Refs**: #371, PR #389, #357, #391
+
+## 2026-12-27
+
+### OOM check after the #256 resource caps (#258)
+
+- **What**: read-only check on the Pi, planned for 2026-11-27 or later. No
+  service, cap or file was changed.
+- **Result**: no OOM kill found and no automatic restart
+  (`RestartCount` 0) on the six capped services, so no cap is raised.
+  Memory peak of each running container, against its cap:
+
+  | Service | Peak (MiB) | Cap (MiB) | Running since (UTC) |
+  |---|---|---|---|
+  | caddy | 78 | 256 | 2026-12-22 |
+  | homepage | 308 | 384 | 2026-11-27 |
+  | n8n | 828 | 1536 | 2026-12-25 |
+  | uptime-kuma | 293 | 512 | 2026-12-22 |
+  | popcorntv | 177 | 2048 | 2026-11-27 |
+  | vaultwarden | 82 | 512 | 2026-12-24 |
+
+- **Not covered**: the kernel journal starts on 2026-12-17, and the
+  counters restart with the container. Nothing is proven before
+  2026-12-17 for caddy, n8n, uptime-kuma and vaultwarden, nor before
+  2026-11-27 for homepage and popcorntv.
+- **Found outside the six**:
+  - Three OOM kills of a `python3` process at a container cap on
+    2026-12-26 (00:31, 00:38 and 00:56 CET). The last one is
+    `confiture-piper` (confiture project, cap 1536 MiB); the first two
+    come from one container removed since, probably its previous version.
+    None in the journal after that.
+  - The Penpot backend peaked at 1469 MiB of 1536 (96 %), without a kill.
+  - Host: 2.2 GiB available of 7.9; swap 1.5 GiB used, of which 363 MiB
+    in `/swapfile` on the SD card, which was unused on 2026-11-20. The
+    caps of the running containers add up to about 19 GiB, so raising one
+    is not free.
+- **Refs**: #258, #256, PR #257
