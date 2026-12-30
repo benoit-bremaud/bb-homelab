@@ -3098,6 +3098,6 @@ was done and why, by date.
     caps of the running containers add up to about 19 GiB, and four more
     have no cap, so raising one is not free.
 - **Follow-up** (no issue yet): the swapfile is no longer the unused
-  fallback decided on 2026-11-20; the 100 MB journal is too short to
-  check a full week (first line 2026-12-25 when read on 2026-12-30).
+  fallback decided on 2026-11-20; the 100 MB journal can hold
+  less than a week (first line 2026-12-25 when read on 2026-12-30).
 - **Refs**: #258, #256, PR #257
