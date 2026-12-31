@@ -3055,3 +3055,49 @@ was done and why, by date.
 - **Follow-up**: delete both archives and the 2.47.2 image after a week
   without trouble (from 2027-01-01).
 - **Refs**: #371, PR #389, #357, #391
+
+## 2026-12-27
+
+### OOM check after the #256 resource caps (#258)
+
+- **What**: read-only check on the Pi, planned for 2026-11-27 or later. No
+  service, cap or file was changed.
+- **Result**: no OOM kill found and no restart after a crash
+  (`RestartCount` 0) on the six capped services, so no cap is raised.
+  homepage and popcorntv were last started by the host reboot of
+  2026-11-27 (cause not looked for). Memory peak of each running
+  container (cgroup `memory.peak`, page cache included, so not comparable
+  with the use logged on 2026-11-20), against its cap:
+
+  | Service | Peak (MiB) | Cap (MiB) | Running since (UTC) |
+  |---|---|---|---|
+  | caddy | 78 | 256 | 2026-12-22 |
+  | homepage | 308 | 384 | 2026-11-27 |
+  | n8n | 828 | 1536 | 2026-12-25 |
+  | uptime-kuma | 293 | 512 | 2026-12-22 |
+  | popcorntv | 177 | 2048 | 2026-11-27 |
+  | vaultwarden | 82 | 512 | 2026-12-24 |
+
+- **Not covered**: the kernel journal starts on 2026-12-17, and the
+  counters, restarts included, only cover the current container. Nothing
+  is proven before 2026-12-17 for caddy, n8n, uptime-kuma and
+  vaultwarden, nor before 2026-11-27 for homepage and popcorntv.
+- **Found outside the six**:
+  - Three OOM kills of a `python3` process at a container cap on
+    2026-12-26 (00:31, 00:38 and 00:56 CET). The last one is
+    `confiture-piper` (confiture project, cap 1536 MiB); the first two
+    come from one container removed since, probably its previous version.
+    None in the journal after that.
+  - Six containers reached their cap, page cache included, and the kernel
+    reclaimed memory without a kill: forgejo (762 times), penpot-frontend
+    (147), confiture-satellite (101), penpot-exporter (55),
+    penpot-mailpit (10) and penpot-mcp (1). The Penpot backend peaked at
+    96 % of its cap, and 965 MiB in use at the check was not cache.
+  - Host: 2.2 GiB available of 7.9; swap 1.5 GiB used, of which 363 MiB
+    in `/swapfile` on the SD card, which was unused on 2026-11-20. The
+    caps of the running containers add up to about 19 GiB, and four more
+    have no cap, so raising one is not free.
+- **Follow-up** (no issue yet): the swapfile is no longer the unused
+  fallback decided on 2026-11-20; the 100 MB journal can hold
+  less than a week (first line 2026-12-25 when read on 2026-12-30).
+- **Refs**: #258, #256, PR #257
