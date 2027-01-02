@@ -243,17 +243,35 @@ restauration : [storage/APPDATA-BACKUP.md](../../storage/APPDATA-BACKUP.md).
 
 ## Mise à jour
 
-1. Lire les notes de version (changements cassants).
-2. Lancer la sauvegarde à la main (ligne cron de
-   [APPDATA-BACKUP.md](../../storage/APPDATA-BACKUP.md)) et vérifier
-   l'archive.
-3. Changer `FORGEJO_IMAGE_TAG` dans `.env`, puis `docker compose up -d` :
-   les migrations de base tournent au démarrage.
+La version vient du compose, épinglée par une PR.
 
-Retour arrière : une base migrée ne redescend pas. Arrêter Forgejo,
-restaurer l'archive de l'étape 2
-([procédure](../../storage/APPDATA-BACKUP.md#restauration)), remettre
-l'ancien tag.
+1. Lire les notes de version (changements cassants), celles des versions
+   sautées comprises.
+2. Sauvegarder à part, car `~/backups/forgejo` ne garde que 7 archives :
+
+   ```bash
+   BACKUP_DIR=/home/benoit/backups/forgejo-pre-upgrade \
+     ~/bb-homelab/storage/scripts/appdata-backup.sh forgejo bb-homelab-forgejo /var/lib/gitea
+   ```
+
+   Puis vérifier l'archive
+   ([APPDATA-BACKUP.md](../../storage/APPDATA-BACKUP.md)). Ne rien
+   pousser sur la forge ensuite : un retour arrière le perdrait.
+3. Vérifier que `.env` n'a pas de `FORGEJO_IMAGE_TAG` actif : il
+   masquerait la version du compose.
+4. Mettre à jour ; les migrations de base tournent au démarrage :
+
+   ```bash
+   cd ~/bb-homelab && git pull --ff-only && cd services/forgejo
+   docker compose config --images
+   docker compose pull forgejo && docker compose up -d forgejo
+   ```
+
+Retour arrière : une base migrée ne redescend pas. Mettre **d'abord**
+`FORGEJO_IMAGE_TAG=<ancienne version>` dans `.env`, puis restaurer
+l'archive de l'étape 2
+([procédure](../../storage/APPDATA-BACKUP.md#restauration)), qui relance
+le conteneur. Retirer cette ligne à la mise à jour suivante.
 
 La ligne LTS 15 s'arrête le 2027-07-15 : passer à la LTS suivante (19.0,
 annoncée pour le 2027-04-15) avant cette date.
