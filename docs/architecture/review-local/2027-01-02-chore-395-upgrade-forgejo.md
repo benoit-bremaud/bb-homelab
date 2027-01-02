@@ -2,7 +2,7 @@
 
 - Date: 2027-01-02
 - Scope: branch diff origin/main...HEAD (Forgejo pin 15.0.14 to 15.0.15, upgrade and rollback procedure)
-- Checks run: adversarial (fresh reviewer, 1 round); `just check` and `just gate` run on the owner's PC before the merge
+- Checks run: adversarial (fresh reviewer, 2 rounds); `just gate` still to run before the merge
 - Verdict: Must 0 open · Should 0 open · Nice 1 open
 
 ## Must Have
@@ -17,6 +17,7 @@ _None open._ Fixed:
 
 - `services/forgejo/README.md` `[adversarial]` · the procedure set the tag in `.env`, which would hide every later pin of the compose file.
 - `services/forgejo/README.md` `[adversarial]` · the archive taken before the upgrade was lost after seven nights: separate folder.
+- `services/forgejo/README.md` `[adversarial, round 2]` · the linked archive check read the nightly folder, and the rollback tag lacked `-rootless`.
 
 Outside this diff:
 

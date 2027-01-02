@@ -255,7 +255,9 @@ La version vient du compose, épinglée par une PR.
    ```
 
    Puis vérifier l'archive
-   ([APPDATA-BACKUP.md](../../storage/APPDATA-BACKUP.md)). Ne rien
+   ([APPDATA-BACKUP.md](../../storage/APPDATA-BACKUP.md)), avec
+   `~/backups/forgejo-pre-upgrade` à la place de `~/backups/forgejo`
+   dans la commande. Cette archive n'est pas copiée sur le PC. Ne rien
    pousser sur la forge ensuite : un retour arrière le perdrait.
 3. Vérifier que `.env` n'a pas de `FORGEJO_IMAGE_TAG` actif : il
    masquerait la version du compose.
@@ -268,7 +270,7 @@ La version vient du compose, épinglée par une PR.
    ```
 
 Retour arrière : une base migrée ne redescend pas. Mettre **d'abord**
-`FORGEJO_IMAGE_TAG=<ancienne version>` dans `.env`, puis restaurer
+`FORGEJO_IMAGE_TAG=<ancienne version>-rootless` dans `.env`, puis restaurer
 l'archive de l'étape 2
 ([procédure](../../storage/APPDATA-BACKUP.md#restauration)), qui relance
 le conteneur. Retirer cette ligne à la mise à jour suivante.
